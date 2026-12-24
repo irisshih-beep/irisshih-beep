@@ -294,18 +294,14 @@ kbd{display:inline-block;min-width:28px;padding:2px 8px;border-radius:6px;border
 .bchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .bchips button{min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid #00796F;background:#fff;color:#00534C;font:600 14px/1 inherit;font-family:inherit;cursor:pointer}
 .bchips button:hover{background:#E6F6F5}
-/* ===== 分身舞台：3D 模型風（六角形建模視窗）與 2D 手繪風 ===== */
+/* ===== 分身舞台：3D 立體風與 2D 手繪風 ===== */
 .stage{position:absolute;inset:0}
 #avatar.big .stage{top:205px}
-.hex{position:absolute;left:50%;bottom:30px;width:min(80%,340px);aspect-ratio:.866;transform:translateX(-50%);pointer-events:none}
-#avatar.mini .hex{width:88%;bottom:34px}
-.hex:before{content:"";position:absolute;inset:-4%;border-radius:40%;background:radial-gradient(circle at 18% 82%,rgba(248,165,50,.7),transparent 55%),radial-gradient(circle at 86% 78%,rgba(126,200,90,.55),transparent 55%),radial-gradient(circle at 50% 8%,rgba(90,170,230,.45),transparent 60%);filter:blur(24px)}
-.hex i{position:absolute;inset:0;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(#C9DDEB 0%,#EAF2F8 52%,#E6E3D7 52.4%,#D3CFC0 100%)}
 .look2d{position:absolute;inset:0;display:none}
 .look2d svg{width:100%;height:100%;display:block;cursor:pointer}
-#avatar[data-look="2d"] canvas,#avatar[data-look="2d"] .hex{display:none}
+#avatar[data-look="2d"] canvas{display:none}
 #avatar[data-look="2d"] .look2d{display:block}
-#avatar.nogl canvas,#avatar.nogl .hex,#avatar.nogl #avLook{display:none}
+#avatar.nogl canvas,#avatar.nogl #avLook{display:none}
 #avatar.nogl .look2d{display:block}
 .ic.txt{font:700 15px/1 Inter,"Noto Sans TC",sans-serif;letter-spacing:.02em}
 #avStop:not([hidden])+#avHi{display:none}
@@ -359,7 +355,7 @@ kbd{display:inline-block;min-width:28px;padding:2px 8px;border-radius:6px;border
     <h1>嗨，我是<br><span class="grad-text">Iris 的分身</span></h1>
     <p class="typer" aria-live="off"><span id="typed"></span><span class="caret" aria-hidden="true"></span></p>
     <p class="sr">UI/UX 產品設計師，設計長輩也看得懂的醫療服務。</p>
-    <p style="color:var(--ink2);margin:8px 0 0">右邊這隻是我的分身「設計師貓 Penelope」，有 3D 模型風和 2D 手繪風兩種樣子。它會回答問題、偶爾開口說話，也會主動提出現有產品的痛點和解法。</p>
+    <p style="color:var(--ink2);margin:8px 0 0">右邊這隻是我的分身「設計師貓 Penelope」，有 3D 立體風和 2D 手繪風兩種樣子。它會回答問題、偶爾開口說話，也會主動提出現有產品的痛點和解法。</p>
     <div class="hero-cta">
       <a class="btn" href="#pains">看產品痛點與解法</a>
       <a class="btn-ghost" href="#chat">跟 Penelope 聊聊</a>
@@ -507,6 +503,7 @@ kbd{display:inline-block;min-width:28px;padding:2px 8px;border-radius:6px;border
     <div class="big grad-text">繼續。</div>
     <p>Iris 的分身・依照 2026 / 09 / 23～12 / 24 與 Claude Code 的工作對話整理，內容是歸納出來的，本人說的才算數。</p>
     <p>GitHub：<a href="https://github.com/irisshih-beep">irisshih-beep</a></p>
+    <p class="credit">3D 模型：<a href="https://sketchfab.com/3d-models/cf261766794547dd994e5fa235fcc106">black and white cat walking</a>（Jonathan.Burton.Peters.Jr.）、<a href="https://sketchfab.com/3d-models/37bb355b092f458b9e82aa6b30c914b6">Mac Book Pro</a>（pozo3d），皆以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 授權；已調整大小與貼圖（移除標誌、換上自繪的螢幕畫面），並加上眼鏡。</p>
   </div>
 </footer>
 
@@ -597,7 +594,7 @@ const KB=[
  {k:['聯絡','合作','找你','email','信箱'],a:'分身沒辦法替本人答應任何事。想聊合作或交流，請到 GitHub 找 irisshih-beep 本人。'},
  {k:['分身','這個網站','怎麼做','真的','準嗎'],a:'Claude Code 讀了我 92 天來的工作對話，歸納出我在意的事、常講的話和做事方式，再做成這個網站。\n回答是事先寫好的，不會連到 AI；有些是推論，本人說的才算數。'},
  {k:['痛點','問題','解法','改善','建議','產品','pain'],a:()=>{const p=PAINS[Math.floor(Math.random()*PAINS.length)];return `舉一個我看到的痛點：${p.product}的「${p.pain}」。\n${p.why}\n我的解法：${p.fix}`;}},
- {k:['貓','penelope','潘妮洛普','你是貓','吉祥物','3d','2d','手繪','插畫'],a:'我是 Penelope，Iris 做的設計師貓分身。眼鏡是為了量對比，筆是為了畫 Figma。\n我有 3D 模型風和 2D 手繪風兩種樣子，按我下面的「2D／3D」就能換。3D 的我可以拖著轉圈，不管哪種樣子，點我都會揮手。'},
+ {k:['貓','penelope','潘妮洛普','你是貓','吉祥物','3d','2d','手繪','插畫'],a:'我是 Penelope，Iris 做的設計師貓分身。眼鏡是為了量對比，筆電是為了畫 Figma。\n我有 3D 立體風和 2D 手繪風兩種樣子，按我下面的「2D／3D」就能換。3D 的我可以拖著轉圈，點我會跳一下。'},
 ];
 const log=document.getElementById('log'),chips=document.getElementById('chips'),form=document.getElementById('form'),q=document.getElementById('q');
 function add(t,who){const d=document.createElement('div');d.className='msg '+who;d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight;return d;}
@@ -612,11 +609,10 @@ add('嗨，我是 Iris 的分身 Penelope。想知道我怎麼做設計、在意
 const navs=[...document.querySelectorAll('nav a')];new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)navs.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id));}),{rootMargin:'-45% 0px -50% 0px'}).observe&&['data','story','how','pains','words','chat'].forEach(id=>{const o=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)navs.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+id));}),{rootMargin:'-45% 0px -50% 0px'});o.observe(document.getElementById(id));});
 </script>
 
-<!-- ===== 分身 Penelope（3D 模型風／2D 手繪風） ===== -->
+<!-- ===== 分身 Penelope（3D 立體風／2D 手繪風） ===== -->
 <aside id="avatar" class="big" data-look="3d" aria-label="分身 Penelope">
   <div class="stage">
-   <div class="hex" aria-hidden="true"><i></i></div>
-   <canvas id="iriCanvas" role="img" aria-label="3D 模型風的設計師貓 Penelope：湖水綠的小貓，戴金色圓眼鏡、拿著一支筆，站在六角形的建模舞台上。可以用滑鼠拖曳旋轉，點一下會揮手。"></canvas>
+   <canvas id="iriCanvas" role="img" aria-label="3D 立體風的設計師貓 Penelope：白底黑斑的乳牛貓，戴金色圓眼鏡，旁邊放著一台打開的銀色筆電，螢幕上是設計稿。可以用滑鼠拖曳旋轉，點一下會跳一下。"></canvas>
    <div class="look2d"><svg id="iri2d" viewBox="0 0 360 430" preserveAspectRatio="xMidYMax meet" role="img" aria-labelledby="g2dT" focusable="false">
    <title id="g2dT">手繪風的設計師貓 Penelope：坐在藍天白雲下的草地上，戴金色圓眼鏡、拿著一支粉紅色的筆。點一下會揮手。</title>
    <defs>
@@ -729,7 +725,7 @@ const navs=[...document.querySelectorAll('nav a')];new IntersectionObserver(es=>
     </fieldset>
     <fieldset><legend>Penelope 的樣子</legend>
       <div class="seg">
-        <label><input type="radio" name="look" value="3d"><span>3D 模型風</span></label>
+        <label><input type="radio" name="look" value="3d"><span>3D 立體風</span></label>
         <label><input type="radio" name="look" value="2d"><span>2D 手繪風</span></label>
       </div>
     </fieldset>
@@ -852,10 +848,10 @@ const Penelope=(()=>{
  bSound.onclick=()=>{prefs.sound=!prefs.sound;save();syncSound();if(!prefs.sound)stop();showToast(prefs.sound?'Penelope 的聲音打開了。':'Penelope 改成只顯示文字。');};syncSound();
  bStop.onclick=stop;
  const bLook=document.getElementById('avLook');
- function syncLook(){host.dataset.look=prefs.look;const to=prefs.look==='3d'?'2d':'3d';bLook.textContent=to.toUpperCase();bLook.setAttribute('aria-label',to==='2d'?'換成 2D 手繪風':'換成 3D 模型風');}
- function setLook(l,{silent=false}={}){prefs.look=l;save();syncLook();if(!silent)showToast(l==='2d'?'Penelope 換成 2D 手繪風了。':'Penelope 換回 3D 模型風了。');}
+ function syncLook(){host.dataset.look=prefs.look;const to=prefs.look==='3d'?'2d':'3d';bLook.textContent=to.toUpperCase();bLook.setAttribute('aria-label',to==='2d'?'換成 2D 手繪風':'換成 3D 立體風');}
+ function setLook(l,{silent=false}={}){prefs.look=l;save();syncLook();if(!silent)showToast(l==='2d'?'Penelope 換成 2D 手繪風了。':'Penelope 換回 3D 立體風了。');}
  bLook.onclick=()=>setLook(prefs.look==='3d'?'2d':'3d');syncLook();
- const pokes=['喵！被你發現了。我是 Penelope，Iris 的設計師貓分身。','我戴眼鏡是為了量對比啦，4.5 比 1 以上才算及格。','我有兩種樣子：3D 的可以拖著轉圈圈，2D 的會坐在草地上吹風。按下面的「2D／3D」就能換。','想聽產品痛點嗎？按下面的按鈕就好。','偷偷跟你說，Iris 的口頭禪是「繼續」。'];
+ const pokes=['喵！被你發現了。我是 Penelope，Iris 的設計師貓分身。','我戴眼鏡是為了量對比啦，4.5 比 1 以上才算及格。','我有兩種樣子：3D 的我是乳牛貓，可以拖著轉圈圈；2D 的我會坐在草地上吹風。按下面的「2D／3D」就能換。','想聽產品痛點嗎？按下面的按鈕就好。','偷偷跟你說，Iris 的口頭禪是「繼續」。'];
  let pk=0;function poke(){say(pokes[pk++%pokes.length],{mode:'user',chips:pk%2?'greet':'pain'});}
  document.getElementById('avHi').onclick=poke;addEventListener('iri-poke',poke);
 
@@ -944,70 +940,45 @@ window.Penelope=Penelope;
 })();
 </script>
 
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
-/* ===== 3D 模型風：平面上色＋深色邊線＋紅綠藍三軸，像建模軟體裡的模型 ===== */
+/* ===== 3D 立體風：乳牛貓（Sketchfab 模型）＋金色圓眼鏡＋銀色筆電 ===== */
 import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const host=document.getElementById('avatar'),cv=document.getElementById('iriCanvas'),stage=cv.parentElement;
 const RMv=matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.classList.contains('rm');
 let renderer;
 try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});}catch(e){host.classList.add('nogl');throw e;}
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.NoToneMapping;
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
 const scene=new THREE.Scene();
 const cam=new THREE.PerspectiveCamera(30,1,.1,100);
-scene.add(new THREE.HemisphereLight(0xffffff,0x8f9aa0,1.9));
-const key=new THREE.DirectionalLight(0xffffff,1.5);key.position.set(3,5,4);scene.add(key);
-
-const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:1,metalness:0,flatShading:true},o));
-const fur=M(0x4FD8CB),cream=M(0xF4FBF8),pink=M(0xFF9EBD),dark=M(0x1d2124,{flatShading:false,roughness:.6}),white=M(0xffffff,{flatShading:false}),gold=M(0xF2C14E,{roughness:.6,metalness:.2});
-const LINE=0x23262a,hullMat=new THREE.MeshBasicMaterial({color:LINE,side:THREE.BackSide}),edgeMat=new THREE.LineBasicMaterial({color:LINE});
-const S=(r,m,seg=20)=>new THREE.Mesh(new THREE.SphereGeometry(r,seg,Math.round(seg*.75)),m);
-const inked=[];const ink=m=>{inked.push(m);return m;};
+scene.add(new THREE.HemisphereLight(0xffffff,0x1d3b39,1.6));
+const key=new THREE.DirectionalLight(0xffffff,2.6);key.position.set(3,5,5);scene.add(key);
+const rimP=new THREE.PointLight(0xff7eaa,22,20);rimP.position.set(-3.5,2.5,-2);scene.add(rimP);
+const rimT=new THREE.PointLight(0x4fd8cb,18,20);rimT.position.set(3.5,1.5,-2.5);scene.add(rimT);
 
 const root=new THREE.Group();scene.add(root);
-const bodyG=new THREE.Group();root.add(bodyG);
-const body=ink(S(1,fur,24));body.scale.set(1,1.05,.9);body.position.y=.95;bodyG.add(body);
-const belly=S(.66,cream,32);belly.scale.set(1,1.12,.5);belly.position.set(0,.85,.63);bodyG.add(belly);
-[-.45,.45].forEach(x=>{const f=ink(S(.3,fur,16));f.scale.set(1,.55,1.35);f.position.set(x,.08,.42);bodyG.add(f);const pd=S(.13,pink,12);pd.scale.set(1,.5,1);pd.position.set(x,.06,.8);bodyG.add(pd);});
-const tailG=new THREE.Group();tailG.position.set(0,.45,-.75);bodyG.add(tailG);
-const tc=new THREE.CatmullRomCurve3([new THREE.Vector3(0,0,0),new THREE.Vector3(.35,.25,-.35),new THREE.Vector3(.55,.85,-.4),new THREE.Vector3(.4,1.35,-.15)]);
-tailG.add(new THREE.Mesh(new THREE.TubeGeometry(tc,24,.12,10),fur));tailG.add(new THREE.Mesh(new THREE.TubeGeometry(tc,24,.145,10),hullMat));
-const tip=ink(S(.14,pink,14));tip.position.copy(tc.getPoint(1));tailG.add(tip);
-const armL=new THREE.Group(),armR=new THREE.Group();armL.position.set(-.92,1.25,.15);armR.position.set(.92,1.25,.15);bodyG.add(armL,armR);
-[armL,armR].forEach((a,i)=>{const m=ink(S(.25,fur,16));m.scale.set(.85,1.25,.85);m.position.y=-.3;a.add(m);a.rotation.z=i?.35:-.35;});
-const pen=new THREE.Group();const pb=ink(new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.75,8),M(0xFF7EAA)));pen.add(pb);const pt=new THREE.Mesh(new THREE.ConeGeometry(.05,.16,8),gold);pt.position.y=-.45;pt.rotation.x=Math.PI;pen.add(pt);
-pen.position.set(.08,-.5,.2);pen.rotation.set(.4,0,-.5);armR.add(pen);
-const headG=new THREE.Group();headG.position.y=2.15;bodyG.add(headG);
-const head=ink(S(.95,fur,24));head.scale.set(1.12,.95,1);headG.add(head);
-const muzzle=ink(S(.42,cream,16));muzzle.scale.set(1.25,.8,.6);muzzle.position.set(0,-.25,.72);headG.add(muzzle);
-[-1,1].forEach(s=>{const e=ink(new THREE.Mesh(new THREE.ConeGeometry(.32,.62,6),fur));e.position.set(.62*s,.8,0);e.rotation.z=-.38*s;headG.add(e);const ei=new THREE.Mesh(new THREE.ConeGeometry(.19,.4,6),pink);ei.position.set(.6*s,.76,.1);ei.rotation.z=-.38*s;headG.add(ei);});
-const eyes=[],pupils=[];
-[-1,1].forEach(s=>{const g=new THREE.Group();g.position.set(.36*s,.1,.82);headG.add(g);const w=ink(S(.2,white));w.scale.set(1,1.12,.55);g.add(w);
- const p=new THREE.Group();g.add(p);const pu=S(.12,dark);pu.scale.set(1,1.1,.6);pu.position.z=.08;p.add(pu);const hl=S(.035,white,8);hl.position.set(.04,.05,.15);p.add(hl);eyes.push(g);pupils.push(p);
- const ring=new THREE.Mesh(new THREE.TorusGeometry(.28,.035,6,24),gold);ring.position.set(.36*s,.1,.93);headG.add(ring);});
-const bridge=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.2,6),gold);bridge.rotation.z=Math.PI/2;bridge.position.set(0,.14,.97);headG.add(bridge);
-[-1,1].forEach(s=>{const c=S(.13,new THREE.MeshBasicMaterial({color:0xFF8FB3,transparent:true,opacity:.6}),12);c.scale.set(1.2,.7,.4);c.position.set(.66*s,-.22,.72);headG.add(c);
- for(let k=-1;k<=1;k+=2){const wsk=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.55,4),dark);wsk.rotation.z=Math.PI/2+.12*k*s;wsk.position.set(.62*s,-.28+.05*k,.78);headG.add(wsk);}});
-const nose=S(.07,pink,10);nose.scale.set(1.3,.85,.8);nose.position.set(0,-.13,1.0);headG.add(nose);
-const smile=new THREE.Mesh(new THREE.TorusGeometry(.09,.02,6,16,Math.PI),dark);smile.rotation.z=Math.PI;smile.position.set(0,-.24,.99);headG.add(smile);
-const mouth=S(.1,M(0x9b2f52),12);mouth.scale.set(1,.1,.35);mouth.position.set(0,-.33,.96);headG.add(mouth);
+const catG=new THREE.Group();root.add(catG);
+const CAT_H=3.2; // 貓（含翹起的尾巴）的高度
+const loader=new GLTFLoader();
+loader.load('models/cat.glb',g=>{const m=g.scene;m.scale.setScalar(CAT_H);m.traverse(o=>{if(o.isMesh){o.material.roughness=.85;}});catG.add(m);
+ /* 金色圓眼鏡：依模型的眼睛位置（高度約 0.71、臉的前緣約 0.57） */
+ const gold=new THREE.MeshStandardMaterial({color:0xF2C14E,metalness:.85,roughness:.25});
+ const gl=new THREE.Group();gl.position.set(.01*CAT_H,.703*CAT_H,.562*CAT_H);catG.add(gl);
+ [-1,1].forEach(s=>{const r=new THREE.Mesh(new THREE.TorusGeometry(.11,.015,12,40),gold);r.position.x=.135*s;gl.add(r);});
+ const br=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.07,8),gold);br.rotation.z=Math.PI/2;br.position.y=.02;gl.add(br);
+},undefined,()=>host.classList.add('nogl'));
+const lapG=new THREE.Group();root.add(lapG);
+loader.load('models/laptop.glb',g=>{const m=g.scene;m.scale.setScalar(1.05);m.traverse(o=>{if(o.isMesh){o.material.metalness=.35;o.material.roughness=.45;}});lapG.add(m);},undefined,()=>{});
+const BASE=-.5; /* 貓斜側站；筆電放在牠右前方的地上，螢幕朝向觀眾 */
+lapG.position.set(1.45,0,.9).applyAxisAngle(new THREE.Vector3(0,1,0),-BASE);lapG.rotation.y=-.15-BASE;
 
-/* 邊線：背面放大一點畫成深色輪廓，再加上稜線 */
-inked.forEach(m=>{const g=m.geometry;g.computeBoundingSphere();const r=g.boundingSphere.radius*Math.max(m.scale.x,m.scale.y,m.scale.z);
- const o=new THREE.Mesh(g,hullMat);o.scale.setScalar(1+Math.min(.026,r*.1)/r);m.add(o);m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g,35),edgeMat));});
-
-/* 地上的紅綠藍三軸：正向實線、負向虛線 */
-const axes=new THREE.Group();root.add(axes);const O=new THREE.Vector3(-1.3,.004,-.9);
-[[new THREE.Vector3(1,0,0),0xD43B33],[new THREE.Vector3(0,0,1),0x2E9E45],[new THREE.Vector3(0,1,0),0x2B63D9]].forEach(([d,c])=>{
- axes.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([O,O.clone().addScaledVector(d,2.4)]),new THREE.LineBasicMaterial({color:c})));
- const n=new THREE.Line(new THREE.BufferGeometry().setFromPoints([O,O.clone().addScaledVector(d,-1.1)]),new THREE.LineDashedMaterial({color:c,dashSize:.07,gapSize:.06}));n.computeLineDistances();axes.add(n);});
-
-const sc=document.createElement('canvas');sc.width=sc.height=128;const sx=sc.getContext('2d');const gr=sx.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(40,50,60,.4)');gr.addColorStop(1,'rgba(40,50,60,0)');sx.fillStyle=gr;sx.fillRect(0,0,128,128);
-const shadow=new THREE.Mesh(new THREE.PlaneGeometry(2.6,2.6),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc),transparent:true,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.001;root.add(shadow);
+const sc=document.createElement('canvas');sc.width=sc.height=128;const sx=sc.getContext('2d');const gr=sx.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(0,0,0,.5)');gr.addColorStop(1,'rgba(0,0,0,0)');sx.fillStyle=gr;sx.fillRect(0,0,128,128);
+const shadow=new THREE.Mesh(new THREE.PlaneGeometry(3.6,4.4),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc),transparent:true,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.set(.3,.002,.3);root.add(shadow);
 
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cam.aspect=w/h;
  const mini=host.classList.contains('mini')||w<260;
- if(mini){cam.position.set(0,1.6,9.6);cam.lookAt(0,1.45,0);}else{cam.position.set(0,1.75,8.6);cam.lookAt(0,1.55,0);}cam.updateProjectionMatrix();}
+ if(mini){cam.position.set(.35,2.0,10);cam.lookAt(.35,1.5,0);}else{cam.position.set(.35,2.0,8.2);cam.lookAt(.35,1.5,0);}cam.updateProjectionMatrix();}
 new ResizeObserver(resize).observe(stage);resize();
 
 const mouse={x:0,y:0};addEventListener('pointermove',e=>{mouse.x=e.clientX/innerWidth*2-1;mouse.y=e.clientY/innerHeight*2-1;},{passive:true});
@@ -1016,19 +987,17 @@ cv.addEventListener('pointerdown',e=>{drag=true;moved=0;lx=e.clientX;cv.setPoint
 cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-lx;lx=e.clientX;moved+=Math.abs(dx);vel=dx*.012;spin+=vel;});
 cv.addEventListener('pointerup',()=>{drag=false;if(moved<6)dispatchEvent(new Event('iri-poke'));});
 
-const st=window.IriState||{};let t=0,blinkT=2,blink=0,waveT=0,last=performance.now();
+const st=window.IriState||{};let t=0,hopT=0,last=performance.now(),yaw=BASE;
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;
  if(host.dataset.look==='2d'||host.classList.contains('hidden'))return;t+=dt;
  const m=RMv?0:1;
- bodyG.position.y=Math.sin(t*2)*.05*m;bodyG.scale.y=1+Math.sin(t*2)*.012*m;
- if(!drag){vel*=.94;spin+=vel;spin*=.985;}root.rotation.y=spin;
- headG.rotation.y+=((mouse.x*.45)-headG.rotation.y)*.08;headG.rotation.x+=((mouse.y*.22)-headG.rotation.x)*.08;
- pupils.forEach(p=>{p.position.x+=((mouse.x*.06)-p.position.x)*.2;p.position.y+=((-mouse.y*.05)-p.position.y)*.2;});
- blinkT-=dt;if(blinkT<0){blink=1;blinkT=2.5+Math.random()*3;}if(blink>0){blink-=dt*7;}const bl=blink>0?Math.abs(Math.cos(blink*Math.PI)):1;eyes.forEach(e=>e.scale.y=Math.max(.08,bl));
- const talking=st.talking;const open=talking?(.35+.65*Math.abs(Math.sin(t*16)*Math.sin(t*5.3+1))):0;mouth.scale.y+=((.1+open*.9)-mouth.scale.y)*.4;smile.visible=!talking;
- if(talking&&m)headG.rotation.z=Math.sin(t*6)*.05;else headG.rotation.z*=.9;
- if(st.wave){waveT=1.6;st.wave=0;}if(waveT>0){waveT-=dt;armR.rotation.z=-1.9+Math.sin(t*14)*.35*m;}else{armR.rotation.z+=((.35+Math.sin(t*1.5)*.06*m)-armR.rotation.z)*.1;}
- armL.rotation.z=-.35-Math.sin(t*1.5)*.06*m;tailG.rotation.z=Math.sin(t*2.2)*.25*m;tailG.rotation.y=Math.sin(t*1.3)*.2*m;
+ if(!drag){vel*=.94;spin+=vel;spin*=.985;}
+ yaw+=((BASE+mouse.x*.35*m)-yaw)*.06;root.rotation.y=spin+yaw;
+ /* 呼吸；說話時身體輕輕點頭；被點到或打招呼時跳一下 */
+ catG.scale.y=1+Math.sin(t*2)*.008*m;
+ catG.rotation.x=st.talking&&m?Math.sin(t*9)*.025:catG.rotation.x*.9;
+ if(st.wave){hopT=.9;st.wave=0;}
+ if(hopT>0){hopT-=dt;const p=1-hopT/.9;catG.position.y=Math.sin(Math.min(1,p*2)*Math.PI)*.35*m;}else catG.position.y*=.8;
  renderer.render(scene,cam);}
 window.THREE_OK=true;requestAnimationFrame(loop);
 </script>
