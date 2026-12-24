@@ -2,7 +2,7 @@
 
 UI/UX 產品設計師，設計**長輩也看得懂**的醫療照護服務。
 
-🌐 **[看我的分身網站 →](https://irisshih-beep.github.io/irisshih-beep/)**
+🌐 **[看我的分身網站（3D 分身 Penelope）→](https://irisshih-beep.github.io/irisshih-beep/)**
 
 - 🧓 先站在長輩那一邊：每個等待畫面都寫「原因＋下一步＋日期」
 - ♿ 無障礙是底線：對比 4.5:1、熱區 48px、字級 14px 以上
