@@ -1,5 +1,6 @@
 /* Penelope 的後端：用 Cloudflare Workers AI 自由對話，轉接 Azure 台灣中文神經語音 */
 import { SYSTEM } from "./persona.js";
+import { tradStream } from "./s2t.js";
 
 const MAX_TURNS = 12;      // 只帶最近 12 則對話
 const MAX_CHARS = 500;     // 每則訊息最多 500 字
@@ -60,6 +61,7 @@ async function chat(req, env, h, ctx) {
       const rd = upstream.getReader();
       const dec = new TextDecoder();
       let buf = "";
+      const trad = tradStream(); // 百分之百繁體中文
       try {
         for (;;) {
           const { value, done } = await rd.read();
@@ -76,9 +78,14 @@ async function chat(req, env, h, ctx) {
             try { m = JSON.parse(data); } catch { continue; }
             // 新模型是 OpenAI 格式（choices[0].delta.content），舊模型是 { response }
             const t = m.choices?.[0]?.delta?.content ?? m.response;
-            if (typeof t === "string" && t) await send({ t });
+            if (typeof t === "string" && t) {
+              const out = trad.push(t);
+              if (out) await send({ t: out });
+            }
           }
         }
+        const rest = trad.flush();
+        if (rest) await send({ t: rest });
         await send({ done: true });
       } catch (e) {
         rd.cancel().catch(() => {}); // 訪客關掉頁面或出錯時，停止生成

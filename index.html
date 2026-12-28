@@ -488,7 +488,7 @@ kbd{display:inline-block;min-width:28px;padding:2px 8px;border-radius:6px;border
     <div class="rv">
       <span class="eyebrow">Talk to me</span>
       <h2>跟分身<span class="grad-text">聊聊</span></h2>
-      <p class="lede">點下面的問題，或自己輸入想問的事。</p>
+      <p class="lede">產品和 UI/UX 的問題都可以問：流程卡關、表單、錯誤訊息、無障礙、設計系統、跟 PM 溝通……點下面的問題，或描述你遇到的情況。</p>
     </div>
     <div class="chat rv">
       <div class="chat-head">
@@ -500,7 +500,7 @@ kbd{display:inline-block;min-width:28px;padding:2px 8px;border-radius:6px;border
       <div class="chips" id="chips" aria-label="建議問題"></div>
       <form id="form" autocomplete="off">
         <label class="sr" for="q">輸入你的問題</label>
-        <input id="q" placeholder="想問什麼都可以，例如：你怎麼看無障礙？" maxlength="300">
+        <input id="q" placeholder="例如：註冊流程很多人中途放棄，要從哪裡改？" maxlength="300">
         <button class="btn" type="submit">送出</button>
       </form>
     </div>
@@ -639,9 +639,9 @@ function ask(t){if(busy)return;add(t,'me');const typing=document.createElement('
    if(d){put('\n（'+fail(e).replace(/。$/,'')+'，這段沒說完，可以再問一次。）');return;} /* 已經說了一半：保留，標示中斷 */
    typing.remove();const [a,sp]=local();show(fail(e)+'\n先用我事先整理的回答：\n'+a,sp);})
   .finally(()=>{clearTimeout(timer);if(d)d.removeAttribute('aria-busy');lock(false);q.focus({preventScroll:true});});}
-['你是做什麼的？','說一個產品痛點','你怎麼看無障礙？','為什麼一直提長輩？','你的口頭禪是什麼？','你都幾點下班？','跟 PM 意見不同怎麼辦？',...(CHAT_API?['「系統錯誤，請稍後再試」要怎麼改？']:[])].forEach(s=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=s;b.onclick=()=>ask(s);chips.appendChild(b);});
+['你是做什麼的？','說一個產品痛點','你怎麼看無障礙？','為什麼一直提長輩？','你的口頭禪是什麼？','你都幾點下班？','跟 PM 意見不同怎麼辦？',...(CHAT_API?['「系統錯誤，請稍後再試」要怎麼改？','註冊流程很多人中途放棄怎麼辦？','功能太多，要怎麼排優先順序？']:[])].forEach(s=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=s;b.onclick=()=>ask(s);chips.appendChild(b);});
 form.addEventListener('submit',e=>{e.preventDefault();const v=q.value.trim();if(!v)return;q.value='';ask(v);});
-add(CHAT_API?'嗨，我是 Iris 的 AI 分身 Penelope。想聊設計、無障礙、產品痛點，或任何問題都可以問我。我是 AI，回答可能有誤，本人說的才算數。':'嗨，我是 Iris 的分身 Penelope。想知道我怎麼做設計、在意什麼，或想聽產品痛點，都可以問我。','bot');
+add(CHAT_API?'嗨，我是 Iris 的 AI 分身 Penelope。產品和 UI/UX 的問題都可以問我，也可以描述你的畫面或流程，我用 Iris 的角度給建議。我是 AI，回答可能有誤，本人說的才算數。':'嗨，我是 Iris 的分身 Penelope。想知道我怎麼做設計、在意什麼，或想聽產品痛點，都可以問我。','bot');
 const note=document.querySelector('#chat .note');
 if(CHAT_API){document.querySelector('.chat-head small').textContent='AI 分身・回答可能有誤・不是本人';note.textContent='這個對話由 AI 模型（Cloudflare Workers AI）即時回答，回答可能有誤，本人說的才算數。你輸入的內容只會用來產生這次回答，網站不會保存；請不要輸入個人資料。';}
 else{const it=KB.find(x=>x.k.includes('分身'));it.a=it.a.replace(/聊天時由 AI.*?回答。/,'現在的回答都是事先寫好的，不會連到 AI。');}
