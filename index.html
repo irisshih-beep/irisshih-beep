@@ -456,7 +456,7 @@ kbd{display:inline-block;min-width:28px;padding:2px 8px;border-radius:6px;border
   <div class="wrap">
     <div class="rv">
       <span class="eyebrow">Pain points × Solutions</span>
-      <h2>現有產品的 <span class="grad-text">15 個痛點</span>，和我的解法</h2>
+      <h2>現有產品的 <span class="grad-text">20 個痛點</span>，和我的解法</h2>
       <p class="lede">前 9 個是實際走流程、做易用性測試、對照正式站時找到的；後 6 個是專案人員端的痛點，依專案人員回饋和長輩視角走查整理，還沒實際訪談驗證。點「看解法」翻面，或請 Penelope 念給你聽。產品名稱已經去識別化。</p>
     </div>
     <div class="pains" id="painGrid"></div>
@@ -514,7 +514,7 @@ kbd{display:inline-block;min-width:28px;padding:2px 8px;border-radius:6px;border
 <footer>
   <div class="wrap">
     <div class="big grad-text">繼續。</div>
-    <p>Iris 的分身・依照 2026 / 09 / 23～12 / 24 與 Claude Code 的工作對話整理，內容是歸納出來的，本人說的才算數。</p>
+    <p>Iris 的分身・依照 2026 / 09 / 23～本日 與 Claude Code 的工作對話整理，內容是歸納出來的，本人說的才算數。</p>
     <p>GitHub：<a href="https://github.com/irisshih-beep">irisshih-beep</a></p>
     <p class="credit">3D 模型：<a href="https://sketchfab.com/3d-models/cf261766794547dd994e5fa235fcc106">black and white cat walking</a>（Jonathan.Burton.Peters.Jr.）、<a href="https://sketchfab.com/3d-models/37bb355b092f458b9e82aa6b30c914b6">Mac Book Pro</a>（pozo3d），皆以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 授權；已調整大小與貼圖（移除標誌、換上自繪的螢幕畫面），並加上眼鏡。</p>
   </div>
@@ -939,7 +939,7 @@ const Penelope=(()=>{
  setTimeout(()=>say(visits>1?`${hi}，又見面了！這是你第 ${visits} 次來。要不要聽一個產品痛點？`:`${hi}！我是 Penelope，Iris 的設計師貓分身。你可以問我問題，我也會跟你聊聊現在產品裡的痛點，還有我會怎麼改。`,{mode:'greet',chips:'greet'}),1200);
 
  /* 捲到區塊時說一句（每區一次） */
- const lines={data:'92 天、3,487 次對話，光是 Figma 就提了 748 次。',story:'往下捲，故事會往旁邊跑喔。',how:'這 6 個習慣，每一個都是 Iris 自己說過的話。',pains:'這區是我最想給你看的：15 個產品痛點，後面 6 個是專案人員那一邊的。點「看解法」，卡片會翻過來。',words:'猜猜 Iris 最常說哪個詞？答案就在下面。',chat:'有什麼想問的，打在下面就好，我會回你。'};
+ const lines={data:'92 天、3,487 次對話，光是 Figma 就提了 748 次。',story:'往下捲，故事會往旁邊跑喔。',how:'這 6 個習慣，每一個都是 Iris 自己說過的話。',pains:'這區是我最想給你看的：20 個產品痛點，其中 6 個是專案人員那一邊的。點「看解法」，卡片會翻過來。',words:'猜猜 Iris 最常說哪個詞？答案就在下面。',chat:'有什麼想問的，打在下面就好，我會回你。'};
  const said=new Set();const so=new IntersectionObserver(es=>es.forEach(e=>{const id=e.target.id;if(e.isIntersecting&&!said.has(id)){said.add(id);setTimeout(()=>say(lines[id],{mode:'auto',chips:id==='pains'?'pain':null}),500);}}),{threshold:.35});
  Object.keys(lines).forEach(id=>{const el=document.getElementById(id);if(el)so.observe(el);});
 
