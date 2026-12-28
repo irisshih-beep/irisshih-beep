@@ -1,3 +1,0 @@
-# 本機測試用：複製成 .dev.vars 後填入（.dev.vars 不會進 git）
-ANTHROPIC_API_KEY=
-AZURE_SPEECH_KEY=

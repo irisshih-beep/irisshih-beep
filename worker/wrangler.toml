@@ -8,6 +8,11 @@ compatibility_flags = ["nodejs_compat"]
 ALLOWED_ORIGINS = "https://irisshih-beep.github.io,http://127.0.0.1:8765"
 AZURE_REGION = "eastasia"
 AZURE_VOICE = "zh-TW-HsiaoChenNeural"
+# 聊天用的模型（Cloudflare Workers AI），換模型改這裡就好
+AI_MODEL = "@cf/qwen/qwen3.8-27b"
+
+[ai]
+binding = "AI"
 
 # 每個 IP 每分鐘最多 8 次（聊天＋語音分開計）
 [[ratelimits]]
@@ -21,5 +26,4 @@ namespace_id = "1002"
 simple = { limit = 20, period = 60 }
 
 # 金鑰不寫在這裡，用指令存成 secret：
-#   npx wrangler secret put ANTHROPIC_API_KEY
 #   npx wrangler secret put AZURE_SPEECH_KEY

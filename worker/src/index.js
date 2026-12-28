@@ -1,5 +1,4 @@
-/* Penelope 的後端：保管金鑰，轉接 Claude（自由對話）與 Azure 台灣中文神經語音 */
-import Anthropic from "@anthropic-ai/sdk";
+/* Penelope 的後端：用 Cloudflare Workers AI 自由對話，轉接 Azure 台灣中文神經語音 */
 import { SYSTEM } from "./persona.js";
 
 const MAX_TURNS = 12;      // 只帶最近 12 則對話
@@ -34,23 +33,23 @@ async function chat(req, env, h, ctx) {
   while (messages.length && messages[0].role !== "user") messages.shift();
   if (!messages.length || messages[messages.length - 1].role !== "user") return json({ error: "最後一則要是使用者的訊息" }, 400, h);
 
-  if (!env.ANTHROPIC_API_KEY) return json({ error: "分身的 AI 還沒設定好。" }, 503, h);
-
   // 串流回覆：用 SSE 一段一段送出文字，前端邊收邊顯示
   //   data: {"t":"文字"}      一段文字
-  //   data: {"refusal":"…"}   這題不回答（前端丟掉已顯示的部分，改顯示這句）
   //   data: {"error":"…"}     中途出錯
   //   data: {"done":true}     結束
-  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
-  const stream = client.beta.messages.stream({
-    model: "claude-opus-5-5",
-    max_tokens: 2000,
-    output_config: { effort: "low" },
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
-    messages,
-  });
+  let upstream;
+  try {
+    upstream = await env.AI.run(env.AI_MODEL, {
+      messages: [{ role: "system", content: SYSTEM }, ...messages],
+      stream: true,
+      max_tokens: 600,
+      chat_template_kwargs: { enable_thinking: false }, // 聊天不需要長考，回得快比較重要
+    });
+  } catch (e) {
+    console.error("Workers AI", env.AI_MODEL, e?.message);
+    const busy = /4006|limit|quota|capacity|429/i.test(e?.message || "");
+    return json({ error: busy ? "今天問的人太多了，明天再來聊。" : "分身暫時連不上，等一下再試。" }, busy ? 429 : 502, h);
+  }
 
   const { readable, writable } = new TransformStream();
   const w = writable.getWriter();
@@ -58,19 +57,33 @@ async function chat(req, env, h, ctx) {
   const send = (o) => w.write(enc.encode(`data: ${JSON.stringify(o)}\n\n`));
   ctx.waitUntil(
     (async () => {
+      const rd = upstream.getReader();
+      const dec = new TextDecoder();
+      let buf = "";
       try {
-        for await (const ev of stream) {
-          if (ev.type === "content_block_delta" && ev.delta.type === "text_delta") await send({ t: ev.delta.text });
+        for (;;) {
+          const { value, done } = await rd.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+          let i;
+          while ((i = buf.indexOf("\n")) >= 0) {
+            const line = buf.slice(0, i).trim();
+            buf = buf.slice(i + 1);
+            if (!line.startsWith("data:")) continue;
+            const data = line.slice(5).trim();
+            if (data === "[DONE]") continue;
+            let m;
+            try { m = JSON.parse(data); } catch { continue; }
+            // 新模型是 OpenAI 格式（choices[0].delta.content），舊模型是 { response }
+            const t = m.choices?.[0]?.delta?.content ?? m.response;
+            if (typeof t === "string" && t) await send({ t });
+          }
         }
-        const msg = await stream.finalMessage();
-        if (msg.stop_reason === "refusal") await send({ refusal: "這題我不方便回答，換個問題聊聊吧。" });
         await send({ done: true });
       } catch (e) {
-        stream.abort(); // 訪客關掉頁面或連線出錯時，別讓 Claude 繼續生成
-        const error =
-          e instanceof Anthropic.RateLimitError ? "現在問的人有點多，等一下再試。" : "分身暫時連不上，等一下再試。";
-        await send({ error }).catch(() => {});
-        if (!(e instanceof Anthropic.APIError)) console.error(e);
+        rd.cancel().catch(() => {}); // 訪客關掉頁面或出錯時，停止生成
+        console.error("Workers AI stream", e?.message);
+        await send({ error: "分身暫時連不上，等一下再試。" }).catch(() => {});
       } finally {
         await w.close().catch(() => {});
       }

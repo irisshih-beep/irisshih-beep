@@ -2,7 +2,7 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta name="penelope-api" content="">
+<meta name="penelope-api" content="https://penelope.penelope-worker.workers.dev">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Iris 的分身｜UI/UX 產品設計師</title>
 <meta name="description" content="從 3,487 次與 Claude 的工作對話長出來的 Iris 分身：設計長輩也看得懂的醫療服務。">
@@ -603,7 +603,7 @@ const KB=[
  {k:['2027','目標','期許','成長','學','未來','明年'],a:'希望每個設計決策都能用數據或研究說明成效，讓設計成為產品決策的依據。\n會加強數據分析、研究方法、跟開發的協作，也想把無障礙檢查變成團隊的固定流程。'},
  {k:['文案','用字','錯誤訊息','術語','寫作'],a:'口語、短、說下一步。不寫醫療縮寫，寫「申請文件」不寫「ICF」。錯誤訊息一定告訴使用者怎麼修正，例如：「檔案超過 10MB，請重新拍攝或壓縮後上傳」。'},
  {k:['聯絡','合作','找你','email','信箱'],a:'分身沒辦法替本人答應任何事。想聊合作或交流，請到 GitHub 找 irisshih-beep 本人。'},
- {k:['分身','這個網站','怎麼做出來','準嗎','是不是本人','ai 分身'],a:'Claude Code 讀了我 92 天來的工作對話，歸納出我在意的事、常講的話和做事方式，再做成這個網站。\n聊天時由 Claude 依這些整理即時回答，聲音是 Azure 的台灣中文語音；連不上時改用事先寫好的回答。有些是推論，本人說的才算數。'},
+ {k:['分身','這個網站','怎麼做出來','準嗎','是不是本人','ai 分身'],a:'Claude Code 讀了我 92 天來的工作對話，歸納出我在意的事、常講的話和做事方式，再做成這個網站。\n聊天時由 AI 模型（Cloudflare Workers AI 上的 Qwen）依這些整理即時回答，聲音是 Azure 的台灣中文語音；連不上時改用事先寫好的回答。有些是推論，本人說的才算數。'},
  {k:['痛點','解法','改善','產品問題','pain'],a:()=>{const p=PAINS[Math.floor(Math.random()*PAINS.length)];answer.speech=['舉一個我看到的痛點。',painTalk(p)];return `舉一個我看到的痛點：${p.product}的「${p.pain}」。\n${p.why}\n我的解法：${p.fix}`;}},
  {k:['貓','penelope','潘妮洛普','你是貓','吉祥物','3d','2d','手繪','插畫'],a:'我是 Penelope，Iris 做的設計師貓分身。眼鏡是為了量對比，筆電是為了畫 Figma。\n我有 3D 立體風和 2D 手繪風兩種樣子，按我下面的「2D／3D」就能換。3D 的我可以拖著轉圈，點我會跳一下。'},
 ];
@@ -643,8 +643,8 @@ function ask(t){if(busy)return;add(t,'me');const typing=document.createElement('
 form.addEventListener('submit',e=>{e.preventDefault();const v=q.value.trim();if(!v)return;q.value='';ask(v);});
 add(CHAT_API?'嗨，我是 Iris 的 AI 分身 Penelope。想聊設計、無障礙、產品痛點，或任何問題都可以問我。我是 AI，回答可能有誤，本人說的才算數。':'嗨，我是 Iris 的分身 Penelope。想知道我怎麼做設計、在意什麼，或想聽產品痛點，都可以問我。','bot');
 const note=document.querySelector('#chat .note');
-if(CHAT_API){document.querySelector('.chat-head small').textContent='AI 分身・回答可能有誤・不是本人';note.textContent='這個對話由 Claude（Anthropic 的 AI）即時回答，回答可能有誤，本人說的才算數。你輸入的內容只會用來產生這次回答，網站不會保存；請不要輸入個人資料。';}
-else{const it=KB.find(x=>x.k.includes('分身'));it.a=it.a.replace(/聊天時由 Claude.*?回答。/,'現在的回答都是事先寫好的，不會連到 AI。');}
+if(CHAT_API){document.querySelector('.chat-head small').textContent='AI 分身・回答可能有誤・不是本人';note.textContent='這個對話由 AI 模型（Cloudflare Workers AI）即時回答，回答可能有誤，本人說的才算數。你輸入的內容只會用來產生這次回答，網站不會保存；請不要輸入個人資料。';}
+else{const it=KB.find(x=>x.k.includes('分身'));it.a=it.a.replace(/聊天時由 AI.*?回答。/,'現在的回答都是事先寫好的，不會連到 AI。');}
 
 /* nav highlight */
 const navs=[...document.querySelectorAll('nav a')];new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)navs.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id));}),{rootMargin:'-45% 0px -50% 0px'}).observe&&['data','story','how','pains','words','chat'].forEach(id=>{const o=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)navs.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+id));}),{rootMargin:'-45% 0px -50% 0px'});o.observe(document.getElementById(id));});
