@@ -1,7 +1,7 @@
 /* Penelope 的後端：用 Cloudflare Workers AI 自由對話，轉接 Azure 台灣中文神經語音 */
 import { SYSTEM } from "./persona.js";
-import { tradStream } from "./s2t.js";
-import { topicOf, TOPICS, OTHER } from "./topics.js";
+import { tradStream, toTrad } from "./s2t.js";
+import { topicOf, TOPICS, OTHER, NPC_LIST } from "./topics.js";
 
 const MAX_TURNS = 12;      // 只帶最近 12 則對話
 const MAX_CHARS = 500;     // 每則訊息最多 500 字
@@ -157,6 +157,38 @@ async function stats(env, h, ctx) {
   }
 }
 
+/* ===== 辦公室小人的提問（GET /npc）=====
+   GET /npc        → 題庫 [{id, topic, q}]
+   GET /npc?id=3   → {id, topic, q, a}：Penelope 的回答，快取 7 天，每題一週最多叫一次模型；不算進統計 */
+const NPC_NOTE = "\n\n# 這一題的情境\n這是路過辦公室的訪客隨口問的，你要在他面前用對話泡泡回答：1～2 句、60 個字以內，口語、直接給重點，不要列點，不要反問。";
+async function npc(req, env, h, ctx) {
+  const idParam = new URL(req.url).searchParams.get("id");
+  const ok = (body, maxAge) => new Response(body, { headers: { ...h, "Content-Type": "application/json; charset=utf-8", "Cache-Control": `public, max-age=${maxAge}` } });
+  if (idParam === null) return ok(JSON.stringify(NPC_LIST), 3600);
+  const item = NPC_LIST[Number(idParam)];
+  if (!item || !/^\d+$/.test(idParam)) return json({ error: "沒有這一題" }, 404, h);
+
+  const key = new Request(`https://cache.penelope/npc/${item.id}?v=${encodeURIComponent(item.q)}`);
+  const hit = await caches.default.match(key);
+  if (hit) return ok(await hit.text(), 600);
+  try {
+    const r = await env.AI.run(env.AI_MODEL, {
+      messages: [{ role: "system", content: SYSTEM + NPC_NOTE }, { role: "user", content: item.q }],
+      max_tokens: 200,
+      chat_template_kwargs: { enable_thinking: false },
+    });
+    const raw = r?.choices?.[0]?.message?.content ?? r?.response ?? "";
+    const a = toTrad(String(raw).replace(/<think>[\s\S]*?<\/think>/g, "").trim());
+    if (!a) throw new Error("空的回答");
+    const body = JSON.stringify({ ...item, a });
+    ctx.waitUntil(caches.default.put(key, new Response(body, { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=604800" } })));
+    return ok(body, 600);
+  } catch (e) {
+    console.error("npc", item.id, e?.message);
+    return json({ error: "Penelope 現在沒空回答" }, 502, h);
+  }
+}
+
 const esc = (s) => s.replace(/[<>&'"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" })[c]);
 
 async function tts(req, env, h, ctx) {
@@ -199,6 +231,7 @@ export default {
     if (!ok) return json({ error: "不允許的來源" }, 403, headers);
     const path = new URL(req.url).pathname;
     if (req.method === "GET" && path === "/stats") return stats(env, headers, ctx);
+    if (req.method === "GET" && path === "/npc") return npc(req, env, headers, ctx);
     if (req.method !== "POST") return json({ error: "只接受 POST" }, 405, headers);
     const ip = req.headers.get("CF-Connecting-IP") || "unknown";
     if (path === "/chat") {
