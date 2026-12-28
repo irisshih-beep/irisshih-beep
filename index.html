@@ -618,12 +618,27 @@ function ask(t){if(busy)return;add(t,'me');const typing=document.createElement('
  const local=()=>{answer.speech=null;const a=answer(t);return [a,answer.speech];};
  if(!CHAT_API){setTimeout(()=>{typing.remove();show(...local());},RM?0:700);return;}
  lock(true);hist.push({role:'user',content:t});
- const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),25000);
+ /* 串流：邊收邊顯示；20 秒沒收到新內容就當作斷線 */
+ const ctl=new AbortController();let timer;const idle=()=>{clearTimeout(timer);timer=setTimeout(()=>ctl.abort(),20000);};idle();
+ let d=null,out='';
+ const put=s=>{if(!d){typing.remove();d=add('','bot');d.setAttribute('aria-busy','true');}out+=s;d.textContent=out;log.scrollTop=log.scrollHeight;};
+ const fail=e=>{const m=e&&/[\u4e00-\u9fff]/.test(e.message)?e.message:'分身暫時連不上。';return m;};
  fetch(CHAT_API+'/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:hist.slice(-12)}),signal:ctl.signal})
-  .then(r=>r.json().then(j=>{if(!r.ok||!j.text)throw new Error(j.error||'');return j.text;}))
-  .then(a=>{hist.push({role:'assistant',content:a});typing.remove();show(a);})
-  .catch(e=>{hist.pop();typing.remove();const [a,sp]=local();const m=e&&/[\u4e00-\u9fff]/.test(e.message)?e.message:'分身暫時連不上。';show(m+'\n先用我事先整理的回答：\n'+a,sp);})
-  .finally(()=>{clearTimeout(timer);lock(false);q.focus({preventScroll:true});});}
+  .then(async r=>{
+   if(!r.ok||!(r.headers.get('Content-Type')||'').includes('event-stream')){const j=await r.json().catch(()=>({}));throw new Error(j.error||'');}
+   const rd=r.body.getReader(),dec=new TextDecoder();let buf='',done=false,refusal=null;
+   for(;;){const {value,done:eof}=await rd.read();if(eof)break;idle();buf+=dec.decode(value,{stream:true});
+    let i;while((i=buf.indexOf('\n\n'))>=0){const line=buf.slice(0,i);buf=buf.slice(i+2);if(!line.startsWith('data: '))continue;
+     const m=JSON.parse(line.slice(6));if(m.t)put(m.t);else if(m.refusal)refusal=m.refusal;else if(m.error)throw new Error(m.error);else if(m.done)done=true;}}
+   if(refusal){hist.pop();out='';put(refusal);return refusal;}
+   if(!done)throw new Error('');
+   const a=out.trim()||'嗯……我一時想不到要說什麼，可以換個方式問我嗎？';if(!out.trim())put(a);
+   hist.push({role:'assistant',content:a});return a;})
+  .then(a=>{window.Penelope&&Penelope.say(a,{mode:'user',bubble:false});})
+  .catch(e=>{hist.pop();
+   if(d){put('\n（'+fail(e).replace(/。$/,'')+'，這段沒說完，可以再問一次。）');return;} /* 已經說了一半：保留，標示中斷 */
+   typing.remove();const [a,sp]=local();show(fail(e)+'\n先用我事先整理的回答：\n'+a,sp);})
+  .finally(()=>{clearTimeout(timer);if(d)d.removeAttribute('aria-busy');lock(false);q.focus({preventScroll:true});});}
 ['你是做什麼的？','說一個產品痛點','你怎麼看無障礙？','為什麼一直提長輩？','你的口頭禪是什麼？','你都幾點下班？','跟 PM 意見不同怎麼辦？',...(CHAT_API?['「系統錯誤，請稍後再試」要怎麼改？']:[])].forEach(s=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=s;b.onclick=()=>ask(s);chips.appendChild(b);});
 form.addEventListener('submit',e=>{e.preventDefault();const v=q.value.trim();if(!v)return;q.value='';ask(v);});
 add(CHAT_API?'嗨，我是 Iris 的 AI 分身 Penelope。想聊設計、無障礙、產品痛點，或任何問題都可以問我。我是 AI，回答可能有誤，本人說的才算數。':'嗨，我是 Iris 的分身 Penelope。想知道我怎麼做設計、在意什麼，或想聽產品痛點，都可以問我。','bot');

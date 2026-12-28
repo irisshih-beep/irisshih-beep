@@ -23,7 +23,7 @@ function cors(req, env) {
 const json = (data, status, headers) =>
   new Response(JSON.stringify(data), { status, headers: { ...headers, "Content-Type": "application/json; charset=utf-8" } });
 
-async function chat(req, env, h) {
+async function chat(req, env, h, ctx) {
   const body = await req.json().catch(() => null);
   const msgs = Array.isArray(body?.messages) ? body.messages : null;
   if (!msgs || !msgs.length) return json({ error: "沒有訊息" }, 400, h);
@@ -35,26 +35,50 @@ async function chat(req, env, h) {
   if (!messages.length || messages[messages.length - 1].role !== "user") return json({ error: "最後一則要是使用者的訊息" }, 400, h);
 
   if (!env.ANTHROPIC_API_KEY) return json({ error: "分身的 AI 還沒設定好。" }, 503, h);
+
+  // 串流回覆：用 SSE 一段一段送出文字，前端邊收邊顯示
+  //   data: {"t":"文字"}      一段文字
+  //   data: {"refusal":"…"}   這題不回答（前端丟掉已顯示的部分，改顯示這句）
+  //   data: {"error":"…"}     中途出錯
+  //   data: {"done":true}     結束
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
-  try {
-    const res = await client.beta.messages.create({
-      model: "claude-opus-5-5",
-      max_tokens: 2000,
-      output_config: { effort: "low" },
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
-      messages,
-    });
-    if (res.stop_reason === "refusal") return json({ text: "這題我不方便回答，換個問題聊聊吧。" }, 200, h);
-    const text = res.content.filter((b) => b.type === "text").map((b) => b.text).join("").trim();
-    return json({ text: text || "嗯……我一時想不到要說什麼，可以換個方式問我嗎？" }, 200, h);
-  } catch (e) {
-    if (e instanceof Anthropic.RateLimitError) return json({ error: "現在問的人有點多，等一下再試。" }, 429, h);
-    if (e instanceof Anthropic.APIStatusError) return json({ error: "分身暫時連不上，等一下再試。" }, 502, h);
-    if (e instanceof Anthropic.APIConnectionError) return json({ error: "分身暫時連不上，等一下再試。" }, 502, h);
-    throw e;
-  }
+  const stream = client.beta.messages.stream({
+    model: "claude-opus-5-5",
+    max_tokens: 2000,
+    output_config: { effort: "low" },
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+    system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
+    messages,
+  });
+
+  const { readable, writable } = new TransformStream();
+  const w = writable.getWriter();
+  const enc = new TextEncoder();
+  const send = (o) => w.write(enc.encode(`data: ${JSON.stringify(o)}\n\n`));
+  ctx.waitUntil(
+    (async () => {
+      try {
+        for await (const ev of stream) {
+          if (ev.type === "content_block_delta" && ev.delta.type === "text_delta") await send({ t: ev.delta.text });
+        }
+        const msg = await stream.finalMessage();
+        if (msg.stop_reason === "refusal") await send({ refusal: "這題我不方便回答，換個問題聊聊吧。" });
+        await send({ done: true });
+      } catch (e) {
+        stream.abort(); // 訪客關掉頁面或連線出錯時，別讓 Claude 繼續生成
+        const error =
+          e instanceof Anthropic.RateLimitError ? "現在問的人有點多，等一下再試。" : "分身暫時連不上，等一下再試。";
+        await send({ error }).catch(() => {});
+        if (!(e instanceof Anthropic.APIError)) console.error(e);
+      } finally {
+        await w.close().catch(() => {});
+      }
+    })()
+  );
+  return new Response(readable, {
+    headers: { ...h, "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache" },
+  });
 }
 
 const esc = (s) => s.replace(/[<>&'"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" })[c]);
@@ -100,7 +124,7 @@ export default {
     const ip = req.headers.get("CF-Connecting-IP") || "unknown";
     if (path === "/chat") {
       if (!(await env.CHAT_LIMIT.limit({ key: ip })).success) return json({ error: "問太快了，休息一下再問。" }, 429, headers);
-      return chat(req, env, headers);
+      return chat(req, env, headers, ctx);
     }
     if (path === "/tts") {
       if (!(await env.TTS_LIMIT.limit({ key: ip })).success) return json({ error: "語音太多次了，等一下再聽。" }, 429, headers);
