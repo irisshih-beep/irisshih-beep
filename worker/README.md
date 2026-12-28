@@ -14,12 +14,24 @@
 
 | 內容 | 意思 | 前端怎麼做 |
 |---|---|---|
+| `{"topic":"無障礙"}` | 第一則：這題歸到哪個主題 | 辦公室派一個小人帶著主題走向 Penelope |
 | `{"t":"文字"}` | 一段回答 | 接在後面顯示 |
 | `{"refusal":"…"}` | 這題不回答（目前後端不會送，前端保留處理） | 丟掉已顯示的部分，改顯示這句 |
 | `{"error":"…"}` | 中途出錯 | 已說一半就保留並標示中斷；還沒說就改用事先寫好的回答 |
 | `{"done":true}` | 結束 | 收完才念出來 |
 
 開始串流之前的錯誤（格式不對、太頻繁、額度用完）回一般的 JSON 和 4xx／5xx。前端 20 秒沒收到新內容就當作斷線。
+
+## 提問主題統計（`GET /stats`）
+
+每一題只記「屬於哪個主題」和時間，**不保存問題內容**。主題由 `src/topics.js` 用關鍵字判斷，沒對到就算「其他」。
+
+- 資料存在 D1 資料庫 `penelope-stats`：`topic_counts`（主題 × 台灣日期的次數）、`recent`（最近 50 筆主題和時間）。
+- `GET /stats` 回傳各主題的累計和今天的次數、最近 20 筆主題；快取 20 秒。
+- 3D 辦公室每 20 秒讀一次：統計面板顯示前 6 名，走動的小人會帶著主題去問 Penelope。
+  - 粉紅色泡泡「你問了」＝你自己剛問的；黃色「剛剛有人問」＝別人最近真的問了；白色「大家常問」＝依累計次數重播。
+- 資料表結構在 `migrations/`，改了之後跑 `npx wrangler d1 migrations apply penelope-stats --remote`。
+- 想看原始數字：`npx wrangler d1 execute penelope-stats --remote --command "SELECT topic, SUM(n) FROM topic_counts GROUP BY topic"`
 
 ## 部署
 

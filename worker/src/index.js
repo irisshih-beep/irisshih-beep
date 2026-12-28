@@ -1,6 +1,7 @@
 /* Penelope 的後端：用 Cloudflare Workers AI 自由對話，轉接 Azure 台灣中文神經語音 */
 import { SYSTEM } from "./persona.js";
 import { tradStream } from "./s2t.js";
+import { topicOf, TOPICS, OTHER } from "./topics.js";
 
 const MAX_TURNS = 12;      // 只帶最近 12 則對話
 const MAX_CHARS = 500;     // 每則訊息最多 500 字
@@ -13,7 +14,7 @@ function cors(req, env) {
     ok,
     headers: {
       "Access-Control-Allow-Origin": ok ? origin : "null",
-      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type",
       "Access-Control-Max-Age": "86400",
       Vary: "Origin",
@@ -52,10 +53,15 @@ async function chat(req, env, h, ctx) {
     return json({ error: busy ? "今天問的人太多了，明天再來聊。" : "分身暫時連不上，等一下再試。" }, busy ? 429 : 502, h);
   }
 
+  // 統計：只記這一題屬於哪個主題，不存問題內容
+  const topic = topicOf(messages[messages.length - 1].content);
+  ctx.waitUntil(recordTopic(env, topic));
+
   const { readable, writable } = new TransformStream();
   const w = writable.getWriter();
   const enc = new TextEncoder();
   const send = (o) => w.write(enc.encode(`data: ${JSON.stringify(o)}\n\n`));
+  send({ topic }); // 先告訴前端這題的主題，辦公室裡的小人會帶著它走向 Penelope
   ctx.waitUntil(
     (async () => {
       const rd = upstream.getReader();
@@ -101,6 +107,56 @@ async function chat(req, env, h, ctx) {
   });
 }
 
+/* ===== 提問主題統計（D1）===== */
+const twDay = (ts = Date.now()) => new Date(ts + 8 * 3600e3).toISOString().slice(0, 10); // 台灣日期
+
+async function recordTopic(env, topic) {
+  if (!env.DB) return;
+  const now = Date.now();
+  try {
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO topic_counts (topic, day, n) VALUES (?1, ?2, 1) ON CONFLICT(topic, day) DO UPDATE SET n = n + 1").bind(topic, twDay(now)),
+      env.DB.prepare("INSERT INTO recent (topic, ts) VALUES (?1, ?2)").bind(topic, now),
+      env.DB.prepare("DELETE FROM recent WHERE id <= (SELECT MAX(id) FROM recent) - 50"), // 只留最近 50 筆
+    ]);
+  } catch (e) {
+    console.error("stats write", e?.message);
+  }
+}
+
+// GET /stats：各主題累計與今天的次數、最近的提問主題。快取 20 秒，不會每次都查資料庫。
+async function stats(env, h, ctx) {
+  const key = new Request("https://cache.penelope/stats");
+  const hit = await caches.default.match(key);
+  if (hit) return new Response(hit.body, { headers: { ...h, "Content-Type": "application/json; charset=utf-8", "X-Cache": "HIT" } });
+  if (!env.DB) return json({ error: "統計還沒設定好" }, 503, h);
+  try {
+    const today = twDay();
+    const [all, day, rec] = await env.DB.batch([
+      env.DB.prepare("SELECT topic, SUM(n) AS n FROM topic_counts GROUP BY topic"),
+      env.DB.prepare("SELECT topic, n FROM topic_counts WHERE day = ?1").bind(today),
+      env.DB.prepare("SELECT topic, ts FROM recent ORDER BY id DESC LIMIT 20"),
+    ]);
+    const todayMap = Object.fromEntries(day.results.map((r) => [r.topic, r.n]));
+    const allMap = Object.fromEntries(all.results.map((r) => [r.topic, r.n]));
+    const topics = [...TOPICS.map(([t]) => t), OTHER]
+      .map((t) => ({ topic: t, total: allMap[t] || 0, today: todayMap[t] || 0 }))
+      .sort((a, b) => b.total - a.total);
+    const body = JSON.stringify({
+      total: topics.reduce((s, t) => s + t.total, 0),
+      today: topics.reduce((s, t) => s + t.today, 0),
+      topics,
+      recent: rec.results,
+      at: Date.now(),
+    });
+    ctx.waitUntil(caches.default.put(key, new Response(body, { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=20" } })));
+    return new Response(body, { headers: { ...h, "Content-Type": "application/json; charset=utf-8", "X-Cache": "MISS" } });
+  } catch (e) {
+    console.error("stats read", e?.message);
+    return json({ error: "統計暫時讀不到" }, 502, h);
+  }
+}
+
 const esc = (s) => s.replace(/[<>&'"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" })[c]);
 
 async function tts(req, env, h, ctx) {
@@ -141,8 +197,9 @@ export default {
     const { ok, headers } = cors(req, env);
     if (req.method === "OPTIONS") return new Response(null, { status: ok ? 204 : 403, headers });
     if (!ok) return json({ error: "不允許的來源" }, 403, headers);
-    if (req.method !== "POST") return json({ error: "只接受 POST" }, 405, headers);
     const path = new URL(req.url).pathname;
+    if (req.method === "GET" && path === "/stats") return stats(env, headers, ctx);
+    if (req.method !== "POST") return json({ error: "只接受 POST" }, 405, headers);
     const ip = req.headers.get("CF-Connecting-IP") || "unknown";
     if (path === "/chat") {
       if (!(await env.CHAT_LIMIT.limit({ key: ip })).success) return json({ error: "問太快了，休息一下再問。" }, 429, headers);

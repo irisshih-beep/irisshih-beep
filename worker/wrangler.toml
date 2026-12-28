@@ -14,6 +14,13 @@ AI_MODEL = "@cf/qwen/qwen3.8-27b"
 [ai]
 binding = "AI"
 
+# 訪客提問的主題統計（只存主題和次數，不存問題內容）
+[[d1_databases]]
+binding = "DB"
+database_name = "penelope-stats"
+database_id = "ddd55db5-8c96-461c-8d7e-bf2491d5dbb2"
+migrations_dir = "migrations"
+
 # 每個 IP 每分鐘最多 8 次（聊天＋語音分開計）
 [[ratelimits]]
 name = "CHAT_LIMIT"

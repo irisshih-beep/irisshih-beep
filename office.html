@@ -88,6 +88,29 @@ h1 span{background:linear-gradient(100deg,var(--teal),#8FE3D9 40%,var(--pink));-
 #nogl{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;max-width:420px;padding:20px;text-align:center;color:var(--ink2)}
 #nogl[hidden]{display:none}
 
+
+/* 走動的訪客頭上的泡泡（裝飾用，螢幕閱讀器改讀統計面板） */
+#bubbles{position:fixed;inset:0;pointer-events:none;z-index:3}
+.bub{position:absolute;left:0;top:0;padding:6px 12px;border-radius:14px;background:#fff;color:#1F3A3D;font-size:13px;font-weight:700;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.3);transition:opacity .3s}
+.bub::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#fff}
+.bub.live{background:var(--gold)}.bub.live::after{border-top-color:var(--gold)}
+.bub.me{background:var(--pink);color:#2a0d18}.bub.me::after{border-top-color:var(--pink)}
+.bub[hidden]{display:none}
+
+/* 統計面板：大家都在問什麼 */
+#stats{position:fixed;left:20px;top:200px;z-index:4;width:270px;padding:14px 16px;border-radius:18px;border:1px solid var(--line);background:rgba(12,24,27,.88);backdrop-filter:blur(12px)}
+#stats[hidden]{display:none}
+#stats h2{margin:0 0 2px;font-size:16px}
+#stats .sum{margin:0 0 10px;color:var(--ink3);font-size:13px}
+#stats .sum b{color:var(--ink);font-size:15px}
+#stats ol{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+#stats li{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:13px;color:var(--ink2)}
+#stats li .bar{grid-column:1/-1;height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}
+#stats li .bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--teal),var(--pink));transition:width .6s}
+#stats .n{font-variant-numeric:tabular-nums;color:var(--ink)}
+#stats .foot{margin:10px 0 0;color:var(--ink3);font-size:11px;line-height:1.5}
+#stats .empty{color:var(--ink3);font-size:13px}
+@media (max-width:720px){#stats{top:auto;bottom:82px;left:12px;right:12px;width:auto;max-height:46vh;overflow:auto}}
 @media (max-width:720px){
   .top{left:14px;top:12px}.lede{display:none}h1{font-size:24px;margin-top:10px}
   #chat{left:0;right:0;top:auto;bottom:0;width:100%;height:68vh;border-radius:22px 22px 0 0}
@@ -110,6 +133,13 @@ h1 span{background:linear-gradient(100deg,var(--teal),#8FE3D9 40%,var(--pink));-
 </div>
 
 <div id="labels" role="group" aria-label="辦公室裡可以互動的東西"></div>
+<div id="bubbles" aria-hidden="true"></div>
+<section id="stats" aria-labelledby="statsT">
+  <h2 id="statsT">大家都在問</h2>
+  <p class="sum" id="statsSum">讀取中……</p>
+  <ol id="statsList"></ol>
+  <p class="foot">只統計問題屬於哪個主題，不保存問題內容。走動的訪客會帶著這些主題去問 Penelope。</p>
+</section>
 <p class="hint" id="hint">拖曳轉動・滾輪縮放・點標籤看看</p>
 
 <div class="ctrl" role="group" aria-label="視角">
@@ -117,6 +147,7 @@ h1 span{background:linear-gradient(100deg,var(--teal),#8FE3D9 40%,var(--pink));-
   <button type="button" id="rotR" aria-label="往右轉">⟳</button>
   <button type="button" id="zoomOut" aria-label="拉遠">－</button>
   <button type="button" id="zoomIn" aria-label="拉近">＋</button>
+  <button type="button" id="statsBtn" aria-controls="stats" aria-expanded="true" aria-label="大家都在問">📊</button>
 </div>
 
 <section id="card" hidden aria-live="polite" aria-labelledby="cardT">
@@ -141,7 +172,7 @@ h1 span{background:linear-gradient(100deg,var(--teal),#8FE3D9 40%,var(--pink));-
     <input id="q" maxlength="300" placeholder="例如：表單要怎麼設計長輩才不會放棄？">
     <button class="send" type="submit">送出</button>
   </form>
-  <p class="note">由 AI 模型（Cloudflare Workers AI）即時回答，網站不會保存你輸入的內容；請不要輸入個人資料。</p>
+  <p class="note">由 AI 模型（Cloudflare Workers AI）即時回答。網站只統計問題屬於哪個主題，不保存你輸入的內容；請不要輸入個人資料。</p>
 </aside>
 
 <div id="nogl" hidden>這台裝置沒辦法顯示 3D 辦公室，不過還是可以按右下角「問 Penelope」聊天。</div>
@@ -175,7 +206,7 @@ function ask(t){
    const rd=r.body.getReader(),dec=new TextDecoder();let buf='',done=false,refusal=null;
    for(;;){const {value,done:eof}=await rd.read();if(eof)break;idle();buf+=dec.decode(value,{stream:true});
     let i;while((i=buf.indexOf('\n\n'))>=0){const line=buf.slice(0,i);buf=buf.slice(i+2);if(!line.startsWith('data: '))continue;
-     const m=JSON.parse(line.slice(6));if(m.t){put(m.t);window.dispatchEvent(new Event('penelope-talk'));}else if(m.refusal)refusal=m.refusal;else if(m.error)throw new Error(m.error);else if(m.done)done=true;}}
+     const m=JSON.parse(line.slice(6));if(m.topic){window.dispatchEvent(new CustomEvent('penelope-topic',{detail:m.topic}));}else if(m.t){put(m.t);window.dispatchEvent(new Event('penelope-talk'));}else if(m.refusal)refusal=m.refusal;else if(m.error)throw new Error(m.error);else if(m.done)done=true;}}
    if(refusal){hist.pop();out='';put(refusal);return;}
    if(!done)throw new Error('');
    const a=out.trim()||'嗯……我一時想不到要說什麼，可以換個方式問我嗎？';if(!out.trim())put(a);hist.push({role:'assistant',content:a});})
@@ -352,7 +383,7 @@ let activeTag=null;
 function showCard(h,tag){if(activeTag)activeTag.classList.remove('on');activeTag=tag;tag.classList.add('on');
  cardT.textContent=h.title;cardP.textContent=h.text;cardQ.innerHTML='';
  h.qs.forEach(s=>{const b=document.createElement('button');b.type='button';b.className='q';b.textContent='問 Penelope：'+s;b.onclick=()=>{hideCard();window.Office.ask(s);};cardQ.appendChild(b);});
- card.hidden=false;focusOn(h.obj);}
+ card.hidden=false;focusOn(h.obj);if(innerHeight<820)document.getElementById('stats').hidden=true;}
 function hideCard(){card.hidden=true;if(activeTag){activeTag.classList.remove('on');activeTag=null;}}
 document.getElementById('cardX').onclick=hideCard;
 function activate(h){document.getElementById('hint').style.opacity=0;if(h.cat){hideCard();hop();window.Office.open();}else showCard(h,h.tag);}
@@ -409,6 +440,88 @@ addEventListener('chat-close',()=>{shift=0;if(RM)shiftCur=0;});
 let hopT=0,talkT=0;function hop(){hopT=1;}
 addEventListener('penelope-talk',()=>{talkT=.4;});addEventListener('penelope-think',()=>hop());
 
+
+/* ===== 走動的訪客＋提問主題統計 ===== */
+const API=(document.querySelector('meta[name="penelope-api"]')||{}).content||'';
+const people=new THREE.Group();scene.add(people); // 不放在 room 裡：不會擋住點擊
+const bubbles=document.getElementById('bubbles');
+const CATP=new THREE.Vector2(.9,.8);
+/* 可以走的點（避開家具），和站在 Penelope 面前問問題的位置 */
+const SPOTS=[[-1.5,-1.6],[0,-2.2],[2,-2.6],[2.7,-.9],[-2.4,.4],[-2.9,2.1],[-1.1,3.6],[1.4,3.7],[2.8,3]].map(([x,z])=>new THREE.Vector2(x,z));
+const ASK=[[2.4,2.2],[.5,2.7],[2.7,.4],[-.7,1.1],[1.1,-.9]].map(([x,z])=>new THREE.Vector2(x,z));
+const askBusy=new Set();
+const SKIN=[0xF3D2B5,0xE0B48F,0xC68E66,0x8D5B3E],SHIRT=[0x4FD8CB,0xFFD27A,0x7DA8E8,0xE86A6A,0xA98BE0,0x66B98A],PANTS=[0x2F3B3D,0x3A4E7A,0x5B4636];
+function person(me){const g=new THREE.Group(),m=(c)=>mat(c,{roughness:.85});const shirt=me?0xFF7EAA:SHIRT[Math.floor(Math.random()*SHIRT.length)];
+ const pants=m(PANTS[Math.floor(Math.random()*PANTS.length)]),skin=m(SKIN[Math.floor(Math.random()*SKIN.length)]);
+ const leg=(x)=>{const p=new THREE.Group();p.position.set(x,.95,0);g.add(p);const l=new THREE.Mesh(new THREE.BoxGeometry(.22,.95,.24),pants);l.position.y=-.47;l.castShadow=true;p.add(l);return p;};
+ const arm=(x)=>{const p=new THREE.Group();p.position.set(x,1.85,0);g.add(p);const a=new THREE.Mesh(new THREE.BoxGeometry(.16,.75,.18),m(shirt));a.position.y=-.36;a.castShadow=true;p.add(a);return p;};
+ const L=leg(-.14),R=leg(.14);const body=new THREE.Mesh(new THREE.BoxGeometry(.62,.95,.36),m(shirt));body.position.y=1.45;body.castShadow=true;g.add(body);
+ const AL=arm(-.4),AR=arm(.4);const head=new THREE.Mesh(new THREE.SphereGeometry(.34,20,14),skin);head.position.y=2.22;head.castShadow=true;g.add(head);
+ const hair=new THREE.Mesh(new THREE.SphereGeometry(.36,20,10,0,Math.PI*2,0,Math.PI*.5),m([0x2B1D14,0x5A3A22,0x1B1B1B,0xB8B0A8][Math.floor(Math.random()*4)]));hair.position.y=2.26;g.add(hair);
+ g.scale.setScalar(.9);people.add(g);
+ const bub=document.createElement('div');bub.className='bub'+(me?' me':'');bub.hidden=true;bubbles.appendChild(bub);
+ return {g,L,R,AL,AR,bub,path:[],speed:1.5+Math.random()*.4,wait:Math.random()*2,phase:Math.random()*6,state:'wander',me:!!me,ask:null};}
+/* 走直線會穿過 Penelope 時，繞到旁邊 */
+function route(a,b){const ab=b.clone().sub(a),t=Math.max(0,Math.min(1,CATP.clone().sub(a).dot(ab)/Math.max(ab.lengthSq(),1e-6))),near=a.clone().add(ab.multiplyScalar(t));
+ if(near.distanceTo(CATP)>1.3)return [b];const out=near.clone().sub(CATP);if(out.lengthSq()<1e-4)out.set(1,0);return [CATP.clone().add(out.normalize().multiplyScalar(1.9)),b];}
+const pos2=w=>new THREE.Vector2(w.g.position.x,w.g.position.z);
+function goTo(w,p){w.path=route(pos2(w),p);}
+function say(w,text,cls,sec){w.bub.textContent=text;w.bub.className='bub '+cls;w.bub.hidden=false;w.say=sec;}
+const walkers=[];
+function spawn(me){const w=person(me);const s=SPOTS[Math.floor(Math.random()*SPOTS.length)];w.g.position.set(s.x,0,s.y);walkers.push(w);return w;}
+/* 叫一個人去問 Penelope；kind：live＝剛剛真的有人問、replay＝依統計重播、me＝你自己 */
+function sendToAsk(topic,kind,w){const free=ASK.filter(a=>!askBusy.has(a));if(!free.length)return false;
+ w=w||walkers.filter(x=>!x.me&&x.state==='wander').sort(()=>Math.random()-.5)[0];if(!w)return false;
+ const spot=free[Math.floor(Math.random()*free.length)];askBusy.add(spot);w.state='toAsk';w.ask={topic,kind,spot};goTo(w,spot);return true;}
+
+/* 統計面板 */
+const statsEl=document.getElementById('stats'),statsSum=document.getElementById('statsSum'),statsList=document.getElementById('statsList'),statsBtn=document.getElementById('statsBtn');
+const setStats=on=>{statsEl.hidden=!on;statsBtn.setAttribute('aria-expanded',on);};
+setStats(innerWidth>720);statsBtn.onclick=()=>setStats(statsEl.hidden);
+let topicPool=[],lastTs=0,firstPoll=true;const mine=[];
+function renderStats(d){statsSum.innerHTML=`累計 <b>${d.total}</b> 題・今天 <b>${d.today}</b> 題`;
+ const top=d.topics.filter(t=>t.total>0).slice(0,6),max=Math.max(1,...top.map(t=>t.total));
+ statsList.innerHTML=top.length?top.map(t=>`<li><span>${t.topic}</span><span class="n">${t.total}</span><span class="bar"><i style="width:${Math.round(t.total/max*100)}%"></i></span></li>`).join(''):'<li class="empty">還沒有人問問題，你可以當第一個！</li>';
+ topicPool=d.topics.flatMap(t=>Array(Math.min(t.total,20)).fill(t.topic));}
+async function poll(){if(!API||document.hidden)return;
+ try{const r=await fetch(API+'/stats');if(!r.ok)throw 0;const d=await r.json();renderStats(d);
+  const fresh=d.recent.filter(e=>e.ts>lastTs).reverse();lastTs=Math.max(lastTs,...d.recent.map(e=>e.ts),0);
+  if(!firstPoll)fresh.forEach(e=>{const own=mine.findIndex(m=>m.topic===e.topic&&Math.abs(m.ts-e.ts)<15000);if(own>=0){mine.splice(own,1);return;}liveQ.push(e.topic);});
+  firstPoll=false;}catch(e){if(firstPoll)statsSum.textContent='統計暫時讀不到。';}}
+const liveQ=[];poll();setInterval(poll,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll();});
+
+/* 你自己問的問題：派一個粉紅色的「你」走過去 */
+let meW=null;
+addEventListener('penelope-topic',e=>{mine.push({topic:e.detail,ts:Date.now()});if(RM)return;
+ if(!meW){meW=spawn(true);const edge=[[-3.5,4.4],[3.5,4.4],[4.4,-2]][Math.floor(Math.random()*3)];meW.g.position.set(edge[0],0,edge[1]);}
+ if(meW.ask){askBusy.delete(meW.ask.spot);meW.ask=null;}meW.state='wander';sendToAsk(e.detail,'me',meW);});
+
+if(!RM)for(let i=0;i<3;i++)spawn(false);
+let nextReplay=6;
+function updatePeople(dt,t){
+ if(RM)return;
+ if(liveQ.length&&sendToAsk(liveQ[0],'live'))liveQ.shift();
+ if((nextReplay-=dt)<=0){nextReplay=10+Math.random()*8;if(topicPool.length)sendToAsk(topicPool[Math.floor(Math.random()*topicPool.length)],'replay');}
+ for(const w of walkers){
+  if(w.say>0){w.say-=dt;if(w.say<=0)w.bub.hidden=true;}
+  const moving=w.path.length>0&&w.wait<=0;
+  if(moving){const tgt=w.path[0],p=pos2(w),d=tgt.clone().sub(p),dist=d.length();
+   if(dist<.05){w.path.shift();if(!w.path.length)arrive(w);}
+   else{const step=Math.min(dist,w.speed*dt);d.normalize();w.g.position.x+=d.x*step;w.g.position.z+=d.y*step;
+    const face=Math.atan2(d.x,d.y);let diff=face-w.g.rotation.y;diff=Math.atan2(Math.sin(diff),Math.cos(diff));w.g.rotation.y+=diff*Math.min(1,dt*8);}}
+  else if(w.wait>0){w.wait-=dt;if(w.wait<=0&&!w.path.length&&w.state==='wander')goTo(w,SPOTS[Math.floor(Math.random()*SPOTS.length)]);}
+  /* 走路擺手擺腳 */
+  w.phase+=dt*(moving?9:0);const sw=moving?Math.sin(w.phase)*.6:0;
+  w.L.rotation.x=sw;w.R.rotation.x=-sw;w.AL.rotation.x=-sw*.8;w.AR.rotation.x=sw*.8;w.g.position.y=moving?Math.abs(Math.sin(w.phase))*.05:0;
+  if(w.state==='asking'){const d=CATP.clone().sub(pos2(w));w.g.rotation.y=Math.atan2(d.x,d.y);w.AR.rotation.x=-1.9+Math.sin(t*6)*.15;}}}
+function arrive(w){
+ if(w.state==='toAsk'){w.state='asking';const k=w.ask.kind;
+  say(w,(k==='me'?'你問了：':k==='live'?'剛剛有人問：':'大家常問：')+w.ask.topic,k==='me'?'me':k==='live'?'live':'',5);hop();
+  setTimeout(()=>{if(w.state!=='asking')return;askBusy.delete(w.ask.spot);w.ask=null;w.state='wander';w.wait=.5;goTo(w,SPOTS[Math.floor(Math.random()*SPOTS.length)]);},w.me?9000:5500);}
+ else w.wait=1+Math.random()*3;}
+const bp=new THREE.Vector3();
+function placeBubbles(W,H){for(const w of walkers){if(w.bub.hidden)continue;bp.copy(w.g.position);bp.y+=2.9;bp.project(cam);
+ w.bub.style.transform=`translate(${(bp.x+1)/2*W}px,${(1-bp.y)/2*H}px) translate(-50%,-100%)`;}}
 /* ---------- 每一格畫面 ---------- */
 const clk=new THREE.Clock(),tmp=new THREE.Vector3(),camDir=new THREE.Vector3();
 function frame(){const dt=Math.min(clk.getDelta(),.05),t=clk.elapsedTime;
@@ -423,12 +536,14 @@ function frame(){const dt=Math.min(clk.getDelta(),.05),t=clk.elapsedTime;
   talkT=Math.max(0,talkT-dt);catBody.rotation.x=talkT>0?Math.sin(t*14)*.04:0;}
  /* 時鐘指著現在的時間 */
  const d=new Date();hM.rotation.z=-(d.getMinutes()/60)*Math.PI*2;hH.rotation.z=-((d.getHours()%12+d.getMinutes()/60)/12)*Math.PI*2;
+ updatePeople(dt,t);
  renderer.render(scene,cam);
  /* 標籤跟著物件走 */
  const W=innerWidth,H=innerHeight;
  HOT.forEach(h=>{const vis=visibleChain(h.obj);h.obj.getWorldPosition(tmp);tmp.y+=h.y;tmp.project(cam);
   const off=!vis||tmp.z>1||Math.abs(tmp.x)>1.05||Math.abs(tmp.y)>1.05;h.tag.hidden=off;
   if(!off)h.tag.style.transform=`translate(${(tmp.x+1)/2*W}px,${(1-tmp.y)/2*H}px) translate(-50%,-100%)`;});
+ placeBubbles(W,H);
  requestAnimationFrame(frame);}
 /* 字型載入後重畫一次，牆上的字才會是思源黑體 */
 document.fonts.load(`700 20px ${FONT}`).then(()=>document.fonts.ready).then(()=>TEXS.forEach(({t,c,draw})=>{const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);draw(x,c.width,c.height);t.needsUpdate=true;}));
