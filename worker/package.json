@@ -2,7 +2,13 @@
   "name": "penelope-worker",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy" },
-  "dependencies": { "@anthropic-ai/sdk": "latest" },
+  "scripts": {
+    "persona": "python3 build_persona.py",
+    "predev": "npm run persona",
+    "dev": "wrangler dev",
+    "predeploy": "npm run persona",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": { "@anthropic-ai/sdk": "^1.25.0" },
   "devDependencies": { "wrangler": "^4" }
 }

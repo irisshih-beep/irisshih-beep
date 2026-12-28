@@ -159,6 +159,7 @@ h2{font-size:clamp(32px,5vw,56px);line-height:1.15;margin:12px 0 20px;font-weigh
 .chips{display:flex;gap:8px;flex-wrap:wrap;padding:14px 22px 0}
 .chip{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink2);font:500 15px/1 inherit;font-family:inherit;cursor:pointer;transition:.2s}
 .chip:hover{border-color:var(--teal);color:var(--teal);transform:translateY(-2px)}
+.chip:disabled,#form .btn:disabled{opacity:.55;cursor:wait;transform:none}
 form{display:flex;gap:10px;padding:14px 22px 22px}
 input{flex:1;min-height:52px;border-radius:999px;border:1.5px solid rgba(255,255,255,.28);background:rgba(255,255,255,.04);color:var(--ink);padding:0 20px;font:inherit;font-size:16px}
 input::placeholder{color:var(--ink3)}
@@ -598,33 +599,37 @@ const KB=[
  {k:['步驟','簡化','流程','倒數'],a:'先問：這一步一定要使用者做嗎？\n選完照片就直接送出，不用再多按「上傳」；不用倒數秒數催人，讓使用者自己按。3,000 間藥局的下拉選單，改成打幾個字就能搜尋。'},
  {k:['測試','易用性','usability','研究','訪談','nielsen'],a:'錄音、整理、列清單、追到修好。我用 Nielsen 十大原則排高優先清單，搭配 uMARS 量表做測試；最後整理出 50 項問題，一項一項到正式站複查。'},
  {k:['ai','claude','工具','怎麼用','效率'],a:'92 天、3,487 次對話。我負責判斷和決定，Claude 負責把事情做完、做齊：比對設計稿和正式站、批次改 Figma、同步設計規範、產出操作手冊。\n我的原則是給清楚的方向，然後「不要等，自己下判斷」。'},
- {k:['下班','加班','時間','幾點'],a:'98.8% 的對話在早上 8 點到傍晚 6 點之間，晚上幾乎不開工。\n專心把上班時間用好，比較重要。'},
+ {k:['下班','加班','工作時間','幾點'],a:'98.8% 的對話在早上 8 點到傍晚 6 點之間，晚上幾乎不開工。\n專心把上班時間用好，比較重要。'},
  {k:['2027','目標','期許','成長','學','未來','明年'],a:'希望每個設計決策都能用數據或研究說明成效，讓設計成為產品決策的依據。\n會加強數據分析、研究方法、跟開發的協作，也想把無障礙檢查變成團隊的固定流程。'},
  {k:['文案','用字','錯誤訊息','術語','寫作'],a:'口語、短、說下一步。不寫醫療縮寫，寫「申請文件」不寫「ICF」。錯誤訊息一定告訴使用者怎麼修正，例如：「檔案超過 10MB，請重新拍攝或壓縮後上傳」。'},
  {k:['聯絡','合作','找你','email','信箱'],a:'分身沒辦法替本人答應任何事。想聊合作或交流，請到 GitHub 找 irisshih-beep 本人。'},
- {k:['分身','這個網站','怎麼做','真的','準嗎'],a:'Claude Code 讀了我 92 天來的工作對話，歸納出我在意的事、常講的話和做事方式，再做成這個網站。\n聊天時由 Claude 依這些整理即時回答，聲音是 Azure 的台灣中文語音；連不上時改用事先寫好的回答。有些是推論，本人說的才算數。'},
- {k:['痛點','問題','解法','改善','建議','產品','pain'],a:()=>{const p=PAINS[Math.floor(Math.random()*PAINS.length)];answer.speech=['舉一個我看到的痛點。',painTalk(p)];return `舉一個我看到的痛點：${p.product}的「${p.pain}」。\n${p.why}\n我的解法：${p.fix}`;}},
+ {k:['分身','這個網站','怎麼做出來','準嗎','是不是本人','ai 分身'],a:'Claude Code 讀了我 92 天來的工作對話，歸納出我在意的事、常講的話和做事方式，再做成這個網站。\n聊天時由 Claude 依這些整理即時回答，聲音是 Azure 的台灣中文語音；連不上時改用事先寫好的回答。有些是推論，本人說的才算數。'},
+ {k:['痛點','解法','改善','產品問題','pain'],a:()=>{const p=PAINS[Math.floor(Math.random()*PAINS.length)];answer.speech=['舉一個我看到的痛點。',painTalk(p)];return `舉一個我看到的痛點：${p.product}的「${p.pain}」。\n${p.why}\n我的解法：${p.fix}`;}},
  {k:['貓','penelope','潘妮洛普','你是貓','吉祥物','3d','2d','手繪','插畫'],a:'我是 Penelope，Iris 做的設計師貓分身。眼鏡是為了量對比，筆電是為了畫 Figma。\n我有 3D 立體風和 2D 手繪風兩種樣子，按我下面的「2D／3D」就能換。3D 的我可以拖著轉圈，點我會跳一下。'},
 ];
 const log=document.getElementById('log'),chips=document.getElementById('chips'),form=document.getElementById('form'),q=document.getElementById('q');
 function add(t,who){const d=document.createElement('div');d.className='msg '+who;d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight;return d;}
-function answer(t){t=t.toLowerCase();let best=null,s0=0;for(const it of KB){let s=0;for(const k of it.k)if(t.includes(k.toLowerCase()))s+=k.length;if(s>s0){s0=s;best=it;}}return best?(typeof best.a==='function'?best.a():best.a):'這題分身還沒整理過，答不出來。可以問我：無障礙、長輩、Figma、設計系統、易用性測試、口頭禪，或直接找本人。';}
+const hit=(t,k)=>{k=k.toLowerCase();return /^[a-z0-9 ]+$/.test(k)?new RegExp('(^|[^a-z0-9])'+k+'($|[^a-z0-9])').test(t):t.includes(k);};
+function answer(t){t=t.toLowerCase();let best=null,s0=0;for(const it of KB){let s=0;for(const k of it.k)if(hit(t,k))s+=k.length;if(s>s0){s0=s;best=it;}}return best?(typeof best.a==='function'?best.a():best.a):'這題分身還沒整理過，答不出來。可以問我：無障礙、長輩、Figma、設計系統、易用性測試、口頭禪，或直接找本人。';}
 const CHAT_API=(document.querySelector('meta[name="penelope-api"]')||{}).content||'';const hist=[];let busy=false;
 function show(a,speech){window.Penelope&&Penelope.say(a,{mode:'user',bubble:false,speech});const d=add('', 'bot');if(RM){d.textContent=a;return;}let i=0;(function f(){d.textContent=a.slice(0,i+=2);log.scrollTop=log.scrollHeight;if(i<a.length)setTimeout(f,18);})();}
+function lock(on){busy=on;form.querySelector('button').disabled=on;q.setAttribute('aria-busy',on);chips.querySelectorAll('button').forEach(b=>b.disabled=on);}
 function ask(t){if(busy)return;add(t,'me');const typing=document.createElement('div');typing.className='msg bot';typing.innerHTML='<span class="dots" aria-label="輸入中"><i></i><i></i><i></i></span>';log.appendChild(typing);log.scrollTop=log.scrollHeight;
  const local=()=>{answer.speech=null;const a=answer(t);return [a,answer.speech];};
  if(!CHAT_API){setTimeout(()=>{typing.remove();show(...local());},RM?0:700);return;}
- busy=true;hist.push({role:'user',content:t});
+ lock(true);hist.push({role:'user',content:t});
  const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),25000);
  fetch(CHAT_API+'/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:hist.slice(-12)}),signal:ctl.signal})
   .then(r=>r.json().then(j=>{if(!r.ok||!j.text)throw new Error(j.error||'');return j.text;}))
   .then(a=>{hist.push({role:'assistant',content:a});typing.remove();show(a);})
   .catch(e=>{hist.pop();typing.remove();const [a,sp]=local();const m=e&&/[\u4e00-\u9fff]/.test(e.message)?e.message:'分身暫時連不上。';show(m+'\n先用我事先整理的回答：\n'+a,sp);})
-  .finally(()=>{clearTimeout(timer);busy=false;});}
-['你是做什麼的？','說一個產品痛點','你怎麼看無障礙？','為什麼一直提長輩？','你的口頭禪是什麼？','你都幾點下班？','跟 PM 意見不同怎麼辦？'].forEach(s=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=s;b.onclick=()=>ask(s);chips.appendChild(b);});
+  .finally(()=>{clearTimeout(timer);lock(false);q.focus({preventScroll:true});});}
+['你是做什麼的？','說一個產品痛點','你怎麼看無障礙？','為什麼一直提長輩？','你的口頭禪是什麼？','你都幾點下班？','跟 PM 意見不同怎麼辦？',...(CHAT_API?['「系統錯誤，請稍後再試」要怎麼改？']:[])].forEach(s=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=s;b.onclick=()=>ask(s);chips.appendChild(b);});
 form.addEventListener('submit',e=>{e.preventDefault();const v=q.value.trim();if(!v)return;q.value='';ask(v);});
 add(CHAT_API?'嗨，我是 Iris 的 AI 分身 Penelope。想聊設計、無障礙、產品痛點，或任何問題都可以問我。我是 AI，回答可能有誤，本人說的才算數。':'嗨，我是 Iris 的分身 Penelope。想知道我怎麼做設計、在意什麼，或想聽產品痛點，都可以問我。','bot');
-if(CHAT_API)document.querySelector('.chat-head small').textContent='AI 分身・回答可能有誤・不是本人';
+const note=document.querySelector('#chat .note');
+if(CHAT_API){document.querySelector('.chat-head small').textContent='AI 分身・回答可能有誤・不是本人';note.textContent='這個對話由 Claude（Anthropic 的 AI）即時回答，回答可能有誤，本人說的才算數。你輸入的內容只會用來產生這次回答，網站不會保存；請不要輸入個人資料。';}
+else{const it=KB.find(x=>x.k.includes('分身'));it.a=it.a.replace(/聊天時由 Claude.*?回答。/,'現在的回答都是事先寫好的，不會連到 AI。');}
 
 /* nav highlight */
 const navs=[...document.querySelectorAll('nav a')];new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)navs.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id));}),{rootMargin:'-45% 0px -50% 0px'}).observe&&['data','story','how','pains','words','chat'].forEach(id=>{const o=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)navs.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+id));}),{rootMargin:'-45% 0px -50% 0px'});o.observe(document.getElementById(id));});

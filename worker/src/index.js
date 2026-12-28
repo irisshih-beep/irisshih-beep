@@ -34,6 +34,7 @@ async function chat(req, env, h) {
   while (messages.length && messages[0].role !== "user") messages.shift();
   if (!messages.length || messages[messages.length - 1].role !== "user") return json({ error: "最後一則要是使用者的訊息" }, 400, h);
 
+  if (!env.ANTHROPIC_API_KEY) return json({ error: "分身的 AI 還沒設定好。" }, 503, h);
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
   try {
     const res = await client.beta.messages.create({
