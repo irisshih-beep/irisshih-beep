@@ -97,6 +97,8 @@ async function chat(req, env, h, ctx) {
 const esc = (s) => s.replace(/[<>&'"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" })[c]);
 
 async function tts(req, env, h, ctx) {
+  // 沒設 Azure 金鑰就直接說「沒有雲端語音」，前端記住後改用裝置內建的聲音，不用每次白等
+  if (!env.AZURE_SPEECH_KEY) return json({ error: "雲端語音沒有設定", off: true }, 503, h);
   const body = await req.json().catch(() => null);
   const text = typeof body?.text === "string" ? body.text.trim().slice(0, MAX_TTS) : "";
   if (!text) return json({ error: "沒有文字" }, 400, h);

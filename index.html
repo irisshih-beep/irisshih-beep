@@ -853,12 +853,14 @@ const Penelope=(()=>{
    if(k===0)u.onstart=()=>{if(id===speakId){setTalk(true);bStop.hidden=false;}};
    if(k===parts.length-1){u.onend=done;u.onerror=done;}
    speechSynthesis.speak(u);});},60);return true;}
+ /* 後端說沒有雲端語音後，這次瀏覽都直接用裝置內建的聲音 */
+ const ttsOff=()=>{try{return sessionStorage.getItem('penelope-tts-off')==='1'}catch(e){return false}};
  function speak(t){if(!prefs.sound||!unlocked)return false;const id=++speakId;player.pause();if(hasTTS)speechSynthesis.cancel();
   const text=(Array.isArray(t)?t:[t]).filter(Boolean).join('');if(!text)return false;
   const done=()=>{if(id===speakId){setTalk(false);bStop.hidden=true;}};
-  if(API&&!prefs.voice){
+  if(API&&!prefs.voice&&!ttsOff()){
    fetch(API+'/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:cut(toSpeech(text),400),rate:prefs.rate})})
-    .then(r=>{if(!r.ok)throw 0;return r.blob();})
+    .then(r=>{if(r.status===503){try{sessionStorage.setItem('penelope-tts-off','1')}catch(e){}}if(!r.ok)throw 0;return r.blob();})
     .then(b=>{if(id!==speakId)return;if(playerURL)URL.revokeObjectURL(playerURL);playerURL=URL.createObjectURL(b);player.src=playerURL;
      player.onplaying=()=>{if(id===speakId){setTalk(true);bStop.hidden=false;}};player.onended=done;player.onerror=done;return player.play();})
     .catch(()=>{if(id===speakId)browserSpeak(text,id,done);});
