@@ -33,6 +33,17 @@
 - 資料表結構在 `migrations/`，改了之後跑 `npx wrangler d1 migrations apply penelope-stats --remote`。
 - 想看原始數字：`npx wrangler d1 execute penelope-stats --remote --command "SELECT topic, SUM(n) FROM topic_counts GROUP BY topic"`
 
+## 小人的提問（`GET /npc`）
+
+- `GET /npc`：題庫（`src/topics.js` 的 `NPC_QS`，27 題）。只接受題庫裡的題目，不能拿來問任意問題。
+- `GET /npc?id=3`：Penelope 對這題的回答（60 字以內），邊緣快取 7 天，每題一週最多叫一次模型；不算進統計。
+
+## 整理成旅程圖＋User Story（`POST /ujm`）
+
+- 送來和 `/chat` 一樣的 `messages`，回傳 JSON：`title`、`persona`、`scenario`、`stages`（4～6 個階段，含行為、想法、情緒 -2～2、痛點、機會）、`stories`（3～6 則，含優先順序和驗收條件）、`assumptions`（AI 補上的假設）。
+- 對話裡沒有產品情境時回 422 和一句提示；和 `/chat` 共用每分鐘次數限制。不串流、不統計、不保存。
+- 辦公室的聊天面板在 Penelope 回答過後會出現「把對話整理成旅程圖＋User Story」，可以下載 Markdown、User Story CSV（欄位 Summary／Description／Priority／Labels，可匯入 Jira 或 Excel），或列印／存成 PDF（A4 橫式）。
+
 ## 部署
 
 ```sh

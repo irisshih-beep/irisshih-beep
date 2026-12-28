@@ -118,6 +118,59 @@ h1 span{background:linear-gradient(100deg,var(--teal),#8FE3D9 40%,var(--pink));-
 #stats .foot{margin:10px 0 0;color:var(--ink3);font-size:11px;line-height:1.5}
 #stats .empty{color:var(--ink3);font-size:13px}
 @media (max-width:720px){#stats{top:auto;bottom:82px;left:12px;right:12px;width:auto;max-height:46vh;overflow:auto}}
+
+/* ===== 整理成旅程圖＋User Story ===== */
+.mkrow{padding:0 16px 10px}
+.mk{width:100%;min-height:46px;border-radius:14px;border:1.5px dashed rgba(79,216,203,.6);background:rgba(79,216,203,.08);color:var(--teal);font-weight:700;font-size:14px;cursor:pointer}
+.mk:hover{background:rgba(79,216,203,.16)}.mk:disabled{opacity:.5;cursor:wait}
+#doc{position:fixed;inset:0;z-index:20;background:rgba(4,10,12,.82);backdrop-filter:blur(6px);overflow:auto;padding:28px 20px}
+#doc[hidden]{display:none}
+#doc .sheet{max-width:1180px;margin:0 auto;background:#F7F5F0;color:#1C2B2D;border-radius:22px;padding:28px 32px 32px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+#doc .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-4px 0 18px;position:sticky;top:-28px;background:#F7F5F0;padding:10px 0;z-index:1;border-bottom:1px solid #E2DED5}
+#doc .bar .sp{flex:1}
+#doc .bar button{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid #1C2B2D;background:#fff;color:#1C2B2D;font-weight:700;font-size:14px;cursor:pointer}
+#doc .bar button.pri{background:#1C2B2D;color:#fff}
+#doc .bar button:disabled{opacity:.4;cursor:not-allowed}
+#doc .bar .dx{border-color:transparent;background:transparent;font-size:22px;padding:0 12px}
+#doc :focus-visible{outline:3px solid #E0A100}
+#doc h2{margin:0 0 4px;font-size:26px;line-height:1.3}
+#doc h3{margin:28px 0 10px;font-size:18px}
+#doc .meta{margin:0;color:#4A5B5D;font-size:15px}
+#doc .persona{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:14px}
+#doc .persona div{background:#fff;border:1px solid #E2DED5;border-radius:14px;padding:12px 14px;font-size:14px}
+#doc .persona b{display:block;font-size:12px;color:#6B7A7C;font-weight:600}
+#doc .wrap{overflow-x:auto;border:1px solid #E2DED5;border-radius:16px;background:#fff}
+#doc table{border-collapse:collapse;width:100%;min-width:760px;table-layout:fixed;font-size:14px;line-height:1.55}
+#doc th,#doc td{border-bottom:1px solid #EEEAE2;border-right:1px solid #EEEAE2;padding:10px 12px;vertical-align:top;text-align:left}
+#doc tr>*:last-child{border-right:0}#doc tr:last-child>*{border-bottom:0}
+#doc thead th{background:#1F3A3D;color:#fff;font-size:15px}
+#doc tbody th{width:112px;background:#F2EFE8;color:#4A5B5D;font-size:13px}
+#doc thead th:first-child{width:112px;background:#16292B}
+#doc td ul{margin:0;padding-left:18px}
+#doc .emo{text-align:center;font-size:13px;color:#4A5B5D}#doc .emo span{display:block;font-size:24px;line-height:1.2}
+#doc td.curve{padding:6px 0}#doc td.curve svg{display:block;width:100%;height:70px}
+#doc .pain li{color:#B4233C}#doc .opp li{color:#0F6B61}
+#doc ol.stories{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+#doc ol.stories li{background:#fff;border:1px solid #E2DED5;border-radius:16px;padding:14px 16px;font-size:14px}
+#doc .story{margin:6px 0 8px;font-size:15px;line-height:1.6}
+#doc .pr{display:inline-block;padding:1px 10px;border-radius:999px;font-size:12px;font-weight:700}
+#doc .pr.高{background:#FFE1E7;color:#9E1B34}#doc .pr.中{background:#FFF1CC;color:#7A5600}#doc .pr.低{background:#E3F1EF;color:#1F5C55}
+#doc .ac{margin:4px 0 0;padding-left:0;list-style:none}#doc ol.stories .ac li{border:0;border-radius:0;padding:2px 0 2px 22px;position:relative;background:none}#doc .ac li::before{content:"☐";position:absolute;left:0}
+#doc .assume{margin:0;padding-left:20px;color:#4A5B5D;font-size:14px}
+#doc .foot{margin:24px 0 0;color:#6B7A7C;font-size:12px}
+#doc .status{padding:60px 10px;text-align:center;color:#4A5B5D;font-size:16px}
+#doc .status .dots i{background:#1F3A3D}
+@media (max-width:720px){#doc{padding:0}#doc .sheet{border-radius:0;padding:18px 16px 24px;min-height:100%}#doc .bar{top:-18px}#doc .bar b{flex:1 1 calc(100% - 64px);order:0}#doc .bar .dx{order:1}#doc .bar .sp{display:none}#doc .bar button:not(.dx){order:2;flex:1 1 auto}#doc h2{font-size:21px}}
+@media print{
+  @page{size:A4 landscape;margin:10mm}
+  html,body{height:auto;overflow:visible;background:#fff}
+  body>*:not(#doc){display:none!important}
+  #doc{position:static;padding:0;background:none;overflow:visible;backdrop-filter:none}
+  #doc .sheet{box-shadow:none;border-radius:0;padding:0;max-width:none}
+  #doc .bar{display:none}
+  #doc .wrap{overflow:visible}#doc table{min-width:0}
+  #doc ol.stories li,#doc tr{break-inside:avoid}
+}
 @media (max-width:720px){
   .top{left:14px;top:12px}.lede{display:none}h1{font-size:24px;margin-top:10px}
   #chat{left:0;right:0;top:auto;bottom:0;width:100%;height:68vh;border-radius:22px 22px 0 0}
@@ -175,6 +228,7 @@ h1 span{background:linear-gradient(100deg,var(--teal),#8FE3D9 40%,var(--pink));-
   </div>
   <div id="log" role="log" aria-live="polite" aria-label="對話內容"></div>
   <div id="chips" aria-label="建議問題"></div>
+  <div class="mkrow" id="mkrow" hidden><button type="button" class="mk" id="mk">📋 把對話整理成旅程圖＋User Story</button></div>
   <form id="form" autocomplete="off">
     <label class="sr" for="q">輸入你的問題</label>
     <input id="q" maxlength="300" placeholder="例如：表單要怎麼設計長輩才不會放棄？">
@@ -183,6 +237,18 @@ h1 span{background:linear-gradient(100deg,var(--teal),#8FE3D9 40%,var(--pink));-
   <p class="note">由 AI 模型（Cloudflare Workers AI）即時回答。網站只統計問題屬於哪個主題，不保存你輸入的內容；請不要輸入個人資料。</p>
 </aside>
 
+<div id="doc" role="dialog" aria-modal="true" aria-labelledby="docT" hidden>
+  <div class="sheet">
+    <div class="bar">
+      <b id="docT" tabindex="-1">旅程圖＋User Story</b><span class="sp"></span>
+      <button type="button" id="exMd" class="pri" disabled>下載 Markdown</button>
+      <button type="button" id="exCsv" disabled>下載 User Story（CSV）</button>
+      <button type="button" id="exPdf" disabled>列印／存成 PDF</button>
+      <button type="button" class="dx" id="docX" aria-label="關閉">×</button>
+    </div>
+    <div id="docBody" aria-live="polite"></div>
+  </div>
+</div>
 <div id="nogl" hidden>這台裝置沒辦法顯示 3D 辦公室，不過還是可以按右下角「問 Penelope」聊天。</div>
 <div id="loading" role="status">辦公室整理中……</div>
 
@@ -219,14 +285,87 @@ function ask(t){
    if(!done)throw new Error('');
    const a=out.trim()||'嗯……我一時想不到要說什麼，可以換個方式問我嗎？';if(!out.trim())put(a);hist.push({role:'assistant',content:a});})
   .catch(e=>{hist.pop();if(d){put('\n（'+why(e).replace(/。$/,'')+'，這段沒說完，可以再問一次。）');return;}typing.textContent=why(e)+'等一下再試，或回首頁看事先整理好的回答。';})
-  .finally(()=>{clearTimeout(timer);if(d)d.removeAttribute('aria-busy');lock(false);window.dispatchEvent(new Event('penelope-idle'));q.focus({preventScroll:true});});
+  .finally(()=>{clearTimeout(timer);if(d)d.removeAttribute('aria-busy');lock(false);showMk();window.dispatchEvent(new Event('penelope-idle'));q.focus({preventScroll:true});});
 }
 ['你是誰？','註冊流程很多人中途放棄怎麼辦？','錯誤訊息要怎麼寫？','功能太多，要怎麼排優先順序？'].forEach(s=>{const b=document.createElement('button');b.type='button';b.className='q';b.textContent=s;b.onclick=()=>ask(s);chips.appendChild(b);});
 add('歡迎來到 Iris 的辦公室！我是 Penelope，她的設計師貓分身。產品和 UI/UX 的問題都可以問我，也可以描述你遇到的畫面或流程。','bot');
 form.addEventListener('submit',e=>{e.preventDefault();const v=q.value.trim();if(!v)return;q.value='';ask(v);});
 openBtn.onclick=open;document.getElementById('chatX').onclick=close;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!chat.classList.contains('closed'))close();});
-window.Office={ask,open,close};
+
+/* ===== 把對話整理成旅程圖（UJM）＋User Story，可以匯出 ===== */
+const mkrow=document.getElementById('mkrow'),mk=document.getElementById('mk'),doc=document.getElementById('doc'),docBody=document.getElementById('docBody'),docT=document.getElementById('docT');
+const exMd=document.getElementById('exMd'),exCsv=document.getElementById('exCsv'),exPdf=document.getElementById('exPdf');
+let ujm=null,docBack=null;
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const EMO={'-2':['😣','很挫折'],'-1':['😕','有點卡'],'0':['😐','普通'],'1':['🙂','順利'],'2':['😄','很滿意']};
+const li=a=>a&&a.length?'<ul>'+a.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<span aria-label="無">—</span>';
+function showMk(){mkrow.hidden=!hist.some(m=>m.role==='assistant');}
+function setEx(on){[exMd,exCsv,exPdf].forEach(b=>b.disabled=!on);}
+function openDoc(){docBack=document.activeElement;doc.hidden=false;docT.focus({preventScroll:true});}
+function closeDoc(){doc.hidden=true;if(docBack&&docBack.focus)docBack.focus({preventScroll:true});}
+function render(d){
+ const n=d.stages.length,W=n*100;
+ const pts=d.stages.map((s,i)=>[(i+.5)*100,35-s.emotion*13]);
+ const curve=`<svg viewBox="0 0 ${W} 70" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="35" x2="${W}" y2="35" stroke="#D9D4C9" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/><polyline fill="none" stroke="#FF7EAA" stroke-width="3" vector-effect="non-scaling-stroke" points="${pts.map(p=>p.join(',')).join(' ')}"/></svg>`;
+ docBody.innerHTML=`
+ <h2>${esc(d.title)}</h2>
+ <p class="meta">${esc(d.scenario)}</p>
+ <div class="persona"><div><b>人物</b>${esc(d.persona.name)}・${esc(d.persona.desc)}</div><div><b>目標</b>${esc(d.persona.goal)}</div></div>
+ <h3>使用者旅程圖</h3>
+ <div class="wrap" tabindex="0" role="region" aria-label="使用者旅程圖，可左右捲動"><table>
+  <thead><tr><th scope="col">階段</th>${d.stages.map(s=>`<th scope="col">${esc(s.name)}</th>`).join('')}</tr></thead>
+  <tbody>
+   <tr><th scope="row">在做什麼</th>${d.stages.map(s=>`<td>${li(s.actions)}</td>`).join('')}</tr>
+   <tr><th scope="row">心裡想</th>${d.stages.map(s=>`<td>「${esc(s.thoughts)}」</td>`).join('')}</tr>
+   <tr><th scope="row">情緒</th>${d.stages.map(s=>{const e=EMO[s.emotion];return `<td class="emo"><span aria-hidden="true">${e[0]}</span>${e[1]}</td>`;}).join('')}</tr>
+   <tr><th scope="row"><span class="sr">情緒曲線</span></th><td class="curve" colspan="${n}">${curve}</td></tr>
+   <tr><th scope="row">痛點</th>${d.stages.map(s=>`<td class="pain">${li(s.pains)}</td>`).join('')}</tr>
+   <tr><th scope="row">機會</th>${d.stages.map(s=>`<td class="opp">${li(s.opportunities)}</td>`).join('')}</tr>
+  </tbody></table></div>
+ <h3>User Story（${d.stories.length} 則，依優先順序）</h3>
+ <ol class="stories">${d.stories.map((s,i)=>`<li><span class="pr ${esc(s.priority)}">優先：${esc(s.priority)}</span>
+   <p class="story"><b>US-${i+1}</b>　身為<b>${esc(s.role)}</b>，我想要<b>${esc(s.want)}</b>，以便${esc(s.benefit)}。</p>
+   <b>驗收條件</b><ul class="ac">${s.acceptance.map(a=>`<li>${esc(a)}</li>`).join('')}</ul></li>`).join('')}</ol>
+ ${d.assumptions.length?`<h3>AI 補上的假設（要再驗證）</h3><ul class="assume">${d.assumptions.map(a=>`<li>${esc(a)}</li>`).join('')}</ul>`:''}
+ <p class="foot">由 Penelope（Iris 的 AI 分身）依對話整理，是討論的起點，不是研究結論。${new Date().toLocaleDateString('zh-TW')}</p>`;
+}
+function makeUjm(){
+ if(busy||!hist.length)return;
+ openDoc();setEx(false);ujm=null;mk.disabled=true;
+ docBody.innerHTML='<div class="status" role="status"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><p>Penelope 正在把對話整理成旅程圖和 User Story……大約 30 秒。</p></div>';
+ const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),90000);
+ fetch(API+'/ujm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:hist.slice(-12)}),signal:ctl.signal})
+  .then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok||j.error)throw new Error(j.error||'');return j;})
+  .then(d=>{ujm=d;render(d);setEx(true);docT.textContent=d.title;docT.focus({preventScroll:true});})
+  .catch(e=>{docBody.innerHTML='<div class="status" role="alert"><p>'+esc(e&&/[\u4e00-\u9fff]/.test(e.message)?e.message:'整理失敗了，等一下再試。')+'</p></div>';})
+  .finally(()=>{clearTimeout(t);mk.disabled=false;});
+}
+/* 匯出 */
+const stamp=()=>new Date().toISOString().slice(0,10).replace(/-/g,'');
+const fname=ext=>(ujm.title||'旅程圖').replace(/[\\/:*?"<>|\s]+/g,'_').slice(0,40)+'_'+stamp()+'.'+ext;
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
+function toMd(d){const c=t=>String(t??'').replace(/\|/g,'／').replace(/\n/g,' ');const L=a=>a&&a.length?a.map(c).join('<br>'):'—';
+ return [`# ${d.title}`,'',`**情境**：${d.scenario}`,'',`**人物**：${d.persona.name}・${d.persona.desc}`,'',`**目標**：${d.persona.goal}`,'','## 使用者旅程圖','',
+ '| 階段 | 在做什麼 | 心裡想 | 情緒 | 痛點 | 機會 |','|---|---|---|---|---|---|',
+ ...d.stages.map(s=>`| ${c(s.name)} | ${L(s.actions)} | 「${c(s.thoughts)}」 | ${EMO[s.emotion][0]} ${EMO[s.emotion][1]}（${s.emotion}） | ${L(s.pains)} | ${L(s.opportunities)} |`),
+ '','## User Story','',...d.stories.flatMap((s,i)=>[`### US-${i+1}（優先：${s.priority}）`,'',`身為**${s.role}**，我想要**${s.want}**，以便${s.benefit}。`,'','**驗收條件**','',...s.acceptance.map(a=>`- [ ] ${a}`),'']),
+ ...(d.assumptions.length?['## AI 補上的假設（要再驗證）','',...d.assumptions.map(a=>`- ${a}`),'']:[]),
+ `> 由 Penelope（Iris 的 AI 分身）依對話整理，是討論的起點，不是研究結論。`,''].join('\n');}
+function toCsv(d){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const P={'高':'High','中':'Medium','低':'Low'};
+ const rows=[['Summary','Description','Priority','Labels']];
+ d.stories.forEach((s,i)=>rows.push([`US-${i+1} ${s.want}`,`身為${s.role}，我想要${s.want}，以便${s.benefit}。\n\n驗收條件：\n`+s.acceptance.map(a=>'- '+a).join('\n'),P[s.priority]||'Medium','user-story']));
+ return '\uFEFF'+rows.map(r=>r.map(q).join(',')).join('\r\n');}
+exMd.onclick=()=>ujm&&download(fname('md'),toMd(ujm),'text/markdown;charset=utf-8');
+exCsv.onclick=()=>ujm&&download(fname('csv').replace(/^/,'UserStory_'),toCsv(ujm),'text/csv;charset=utf-8');
+exPdf.onclick=()=>ujm&&window.print();
+mk.onclick=makeUjm;document.getElementById('docX').onclick=closeDoc;
+doc.addEventListener('click',e=>{if(e.target===doc)closeDoc();});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!doc.hidden){e.stopImmediatePropagation();closeDoc();}},true);
+/* 對話框開著時，Tab 只在對話框裡繞 */
+doc.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const f=[...doc.querySelectorAll('button:not([disabled]),[tabindex="0"],#docT')];const first=f[0],last=f[f.length-1];
+ if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}});
+window.Office={ask,open,close,makeUjm};
 })();
 </script>
 
@@ -502,7 +641,9 @@ async function poll(){if(!API||document.hidden)return;
 /* 小人的題庫（後端固定的問題），依主題分組 */
 let npcBank=[];const npcByTopic={};
 if(API)fetch(API+'/npc').then(r=>r.ok?r.json():[]).then(d=>{npcBank=d;d.forEach(x=>(npcByTopic[x.topic]=npcByTopic[x.topic]||[]).push(x));}).catch(()=>{});
-const pickQ=t=>{const l=npcByTopic[t]&&npcByTopic[t].length?npcByTopic[t]:npcBank;return l.length?l[Math.floor(Math.random()*l.length)]:null;};
+/* 避開最近問過的 6 題，對話才不會一直重複 */
+const recentQ=[];
+const pickQ=t=>{let l=npcByTopic[t]&&npcByTopic[t].length?npcByTopic[t]:npcBank;const fresh=l.filter(x=>!recentQ.includes(x.id));if(fresh.length)l=fresh;if(!l.length)return null;const x=l[Math.floor(Math.random()*l.length)];recentQ.push(x.id);if(recentQ.length>6)recentQ.shift();return x;};
 let npcBusy=false,userBusy=false;
 addEventListener('penelope-think',()=>{userBusy=true;});addEventListener('penelope-idle',()=>{userBusy=false;});
 /* Penelope 的回答泡泡 */
@@ -523,7 +664,8 @@ let nextReplay=6;
 function updatePeople(dt,t){
  if(RM)return;
  if(liveQ.length&&sendToAsk(liveQ[0],'live'))liveQ.shift();
- if((nextReplay-=dt)<=0){nextReplay=8+Math.random()*7;const pool=topicPool.length?topicPool:Object.keys(npcByTopic);if(pool.length&&!sendToAsk(pool[Math.floor(Math.random()*pool.length)],'replay'))nextReplay=2;}
+ if((nextReplay-=dt)<=0){nextReplay=8+Math.random()*7;/* 一半照統計挑主題（大家常問的比較常出現），一半隨機，題目才不會被少數主題綁住 */
+ const all=Object.keys(npcByTopic),pool=topicPool.length&&Math.random()<.5?topicPool:all;if(pool.length&&!sendToAsk(pool[Math.floor(Math.random()*pool.length)],'replay'))nextReplay=2;}
  for(const w of walkers){
   if(w.say>0){w.say-=dt;if(w.say<=0)w.bub.hidden=true;}
   const moving=w.path.length>0&&w.wait<=0;

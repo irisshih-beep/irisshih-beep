@@ -189,6 +189,76 @@ async function npc(req, env, h, ctx) {
   }
 }
 
+/* ===== 把對話整理成使用者旅程圖（UJM）和 User Story（POST /ujm）=====
+   送來和 /chat 一樣的 messages，回傳 JSON；不串流、不算進統計、不保存。 */
+const UJM_SYSTEM = `你是 UX 研究助理。根據訪客和 Penelope（設計師的 AI 分身）的對話，整理出一份使用者旅程圖（UJM）和 User Story，給產品團隊當討論起點。
+
+規則：
+- 只用繁體中文、台灣用語（使用者、介面、資料、設定……），不要簡體字。
+- 以訪客在對話裡提到的產品、使用者和問題為主；對話沒提到的地方用合理的假設補上，並把每個假設寫進 assumptions。
+- 不要寫出真實的客戶、品牌、醫院或人名；persona 用化名。
+- 如果對話完全沒提到任何產品、流程或使用者情境（例如只是寒暄、問 Penelope 是誰），只回 {"error":"對話裡還沒有可以整理的產品情境，先跟 Penelope 描述你的產品或遇到的問題。"}
+- 旅程 4～6 個階段，照時間順序。每個階段：actions 1～3 項、thoughts 一句使用者心裡的話、emotion 是 -2（很挫折）到 2（很滿意）的整數、pains 0～3 項、opportunities 1～2 項。
+- User Story 3～6 則，最重要的放前面，每則對應旅程裡的痛點或機會。role 要寫具體的角色（例如「第一次線上預約的長輩」「幫爸媽預約的子女」），不要只寫「使用者」。priority 只能是「高」「中」「低」。每則 2～4 條驗收條件，要具體、可以測試。
+- 每一項都要短，一句話講完。
+- 只輸出一個 JSON 物件，不要 markdown、不要其他文字。格式：
+{"title":"旅程名稱","persona":{"name":"化名","desc":"一句描述","goal":"他想完成的事"},"scenario":"情境一句話","stages":[{"name":"階段","actions":["…"],"thoughts":"…","emotion":0,"pains":["…"],"opportunities":["…"]}],"stories":[{"role":"使用者角色","want":"想要做的事","benefit":"為了什麼","priority":"高","acceptance":["…"]}],"assumptions":["…"]}`;
+
+const strs = (a, n) => (Array.isArray(a) ? a : a ? [a] : []).map((x) => toTrad(String(x).trim())).filter(Boolean).slice(0, n);
+const str = (x) => toTrad(String(x ?? "").trim());
+function normalizeUjm(o) {
+  if (o?.error) return { error: str(o.error) };
+  const stages = (Array.isArray(o?.stages) ? o.stages : []).slice(0, 7).map((s) => ({
+    name: str(s?.name), actions: strs(s?.actions, 4), thoughts: str(s?.thoughts),
+    emotion: Math.max(-2, Math.min(2, Math.round(Number(s?.emotion) || 0))),
+    pains: strs(s?.pains, 4), opportunities: strs(s?.opportunities, 3),
+  })).filter((s) => s.name);
+  const stories = (Array.isArray(o?.stories) ? o.stories : []).slice(0, 8).map((s) => ({
+    role: str(s?.role), want: str(s?.want), benefit: str(s?.benefit).replace(/^(以便|為了|好讓|讓我)\s*/, "").replace(/。$/, ""),
+    priority: ["高", "中", "低"].includes(str(s?.priority)) ? str(s?.priority) : "中",
+    acceptance: strs(s?.acceptance, 5),
+  })).filter((s) => s.want);
+  if (stages.length < 2 || !stories.length) throw new Error("格式不完整");
+  return {
+    title: str(o.title) || "使用者旅程",
+    persona: { name: str(o.persona?.name), desc: str(o.persona?.desc), goal: str(o.persona?.goal) },
+    scenario: str(o.scenario), stages, stories, assumptions: strs(o.assumptions, 8),
+  };
+}
+function parseJsonLoose(t) {
+  t = String(t).replace(/<think>[\s\S]*?<\/think>/g, "").replace(/```(?:json)?/g, "");
+  const a = t.indexOf("{"), b = t.lastIndexOf("}");
+  if (a < 0 || b <= a) throw new Error("沒有 JSON");
+  return JSON.parse(t.slice(a, b + 1));
+}
+
+async function ujm(req, env, h) {
+  const body = await req.json().catch(() => null);
+  const messages = (Array.isArray(body?.messages) ? body.messages : [])
+    .slice(-MAX_TURNS)
+    .filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim())
+    .map((m) => ({ role: m.role, content: m.content.slice(0, MAX_CHARS) }));
+  if (!messages.some((m) => m.role === "user")) return json({ error: "先跟 Penelope 聊聊你的產品，再來整理。" }, 400, h);
+  const transcript = messages.map((m) => (m.role === "user" ? "訪客：" : "Penelope：") + m.content).join("\n");
+  const call = () => env.AI.run(env.AI_MODEL, {
+    messages: [{ role: "system", content: UJM_SYSTEM }, { role: "user", content: "對話內容：\n" + transcript + "\n\n請輸出 JSON。" }],
+    max_tokens: 2000,
+    chat_template_kwargs: { enable_thinking: false },
+  });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const r = await call();
+      const raw = r?.choices?.[0]?.message?.content ?? r?.response ?? "";
+      const data = normalizeUjm(typeof raw === "object" ? raw : parseJsonLoose(raw));
+      return json(data, data.error ? 422 : 200, h);
+    } catch (e) {
+      console.error("ujm", attempt, e?.message);
+      if (/4006|limit|quota|capacity|429/i.test(e?.message || "")) return json({ error: "今天整理的人太多了，明天再來。" }, 429, h);
+    }
+  }
+  return json({ error: "這次整理失敗了，再按一次試試。" }, 502, h);
+}
+
 const esc = (s) => s.replace(/[<>&'"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" })[c]);
 
 async function tts(req, env, h, ctx) {
@@ -237,6 +307,10 @@ export default {
     if (path === "/chat") {
       if (!(await env.CHAT_LIMIT.limit({ key: ip })).success) return json({ error: "問太快了，休息一下再問。" }, 429, headers);
       return chat(req, env, headers, ctx);
+    }
+    if (path === "/ujm") {
+      if (!(await env.CHAT_LIMIT.limit({ key: ip })).success) return json({ error: "整理得太快了，休息一下再試。" }, 429, headers);
+      return ujm(req, env, headers);
     }
     if (path === "/tts") {
       if (!(await env.TTS_LIMIT.limit({ key: ip })).success) return json({ error: "語音太多次了，等一下再聽。" }, 429, headers);
