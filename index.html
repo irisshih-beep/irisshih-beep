@@ -851,12 +851,22 @@ const Penelope=(()=>{
  let prefs=Object.assign({},def,JSON.parse(localStorage.getItem('iriPrefs')||'{}'));
  const save=()=>localStorage.setItem('iriPrefs',JSON.stringify(prefs));
  let unlocked=false,lastAuto=0,quietUntil=0,userHidden=false,painIdx=0,lastAct=Date.now(),hideT,talkT;
- const unlock=()=>{unlocked=true;};addEventListener('pointerdown',unlock,{once:true});addEventListener('keydown',unlock,{once:true});
+ const hasTTS='speechSynthesis' in window;
+ const player=new Audio();let playerURL='';
+ /* 解鎖聲音：Android 和 LINE 等 App 內的瀏覽器，要在「點擊」那一刻先播過一次，之後非同步拿到的語音才放得出來；
+    觸控的 pointerdown 不算點擊，所以改聽 click、touchend、keydown */
+ let audioReady=false;
+ /* 捲動結束的 touchend 不算點擊，播放會失敗，所以成功之前每次點擊都再試 */
+ const unlock=()=>{unlocked=true;if(audioReady)return;
+  try{const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+   if(!player.src||player.src===SILENT){player.src=SILENT;const pr=player.play();if(pr)pr.then(()=>{audioReady=true;if(player.src===SILENT)player.pause();}).catch(()=>{});else audioReady=true;}else audioReady=true;}catch(e){}
+  if(hasTTS){try{speechSynthesis.resume();const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);}catch(e){}}};
+ ['click','touchend','keydown'].forEach(e=>addEventListener(e,unlock,{capture:true,passive:true}));
+ addEventListener('pointerdown',()=>{unlocked=true;},{once:true});
  ['pointermove','scroll','keydown','pointerdown'].forEach(e=>addEventListener(e,()=>lastAct=Date.now(),{passive:true}));
  function showToast(m){toast.textContent=m;toast.classList.add('show');clearTimeout(showToast.t);showToast.t=setTimeout(()=>toast.classList.remove('show'),2600);}
 
  /* 聲音：挑最自然的中文語音，把文字整理成口語，再一句一句說 */
- const hasTTS='speechSynthesis' in window;
  const NATURAL=/Natural|Neural|Online|Premium|Enhanced|增強|加強|優化/i;
  function zhVoices(){if(!hasTTS)return[];const all=speechSynthesis.getVoices().filter(v=>/^(zh|cmn)/i.test(v.lang));const md=all.filter(v=>!/HK|yue|Cantonese|粵/i.test(v.lang+v.name));return md.length?md:all;}
  function vScore(v){let n=0;if(/TW|Hant/i.test(v.lang))n+=50;else if(/CN|Hans/i.test(v.lang))n+=10;if(NATURAL.test(v.name))n+=30;if(/Google/i.test(v.name))n+=12;if(/HsiaoChen|HsiaoYu|Meijia|美佳|曉臻|曉雨/i.test(v.name))n+=8;return n;}
@@ -875,13 +885,15 @@ const Penelope=(()=>{
  let speakId=0;
  /* 雲端語音：Azure 台灣中文神經語音（經由 Penelope 的後端），每位訪客聽到的都是同一個自然的聲音 */
  const API=(document.querySelector('meta[name="penelope-api"]')||{}).content||'';
- const player=new Audio();let playerURL='';
  function cut(t,n){if(t.length<=n)return t;const k=Math.max(t.lastIndexOf('。',n),t.lastIndexOf('？',n),t.lastIndexOf('！',n));return t.slice(0,k>40?k+1:n);}
- function browserSpeak(text,id,done){if(!hasTTS){done();return false;}const parts=chunks(text);if(!parts.length){done();return false;}const v=pickVoice();
-  setTimeout(()=>{if(id!==speakId)return;parts.forEach((p,k)=>{const u=new SpeechSynthesisUtterance(p);if(v)u.voice=v;u.lang=v?v.lang:'zh-TW';const q=/[？?]$/.test(p);
+ let noVoiceTold=false;
+ function noVoice(){if(noVoiceTold)return;noVoiceTold=true;showToast(/; wv\)|Line\/|FBAN|FBAV|Instagram/i.test(navigator.userAgent)?'App 內的瀏覽器沒有語音，用 Chrome 開啟就聽得到 Penelope 的聲音。':'這個瀏覽器沒有中文語音，Penelope 只能用文字回答。');}
+ function browserSpeak(text,id,done){if(!hasTTS){noVoice();done();return false;}const parts=chunks(text);if(!parts.length){done();return false;}const v=pickVoice();
+  setTimeout(()=>{if(id!==speakId)return;try{speechSynthesis.resume();}catch(e){}parts.forEach((p,k)=>{const u=new SpeechSynthesisUtterance(p);if(v)u.voice=v;u.lang=v?v.lang:'zh-TW';const q=/[？?]$/.test(p);
    u.rate=prefs.rate*(q?1:.97);u.pitch=q?1.12:1.02+(k%2?.03:0);
    if(k===0)u.onstart=()=>{if(id===speakId){setTalk(true);bStop.hidden=false;}};
-   if(k===parts.length-1){u.onend=done;u.onerror=done;}
+   if(k===0)u.onerror=e=>{if(e&&e.error==='not-allowed')showToast('點一下畫面，再讓 Penelope 說一次。');else if(e&&/synthesis|language|voice/.test(e.error||''))noVoice();if(k===parts.length-1)done();};
+   if(k===parts.length-1){u.onend=done;if(k>0)u.onerror=done;}
    speechSynthesis.speak(u);});},60);return true;}
  /* 後端說沒有雲端語音後，這次瀏覽都直接用裝置內建的聲音 */
  const ttsOff=()=>{try{return sessionStorage.getItem('penelope-tts-off')==='1'}catch(e){return false}};
