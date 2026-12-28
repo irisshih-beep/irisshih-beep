@@ -2,7 +2,7 @@
 import re, json, pathlib
 here = pathlib.Path(__file__).resolve().parent
 s = (here.parent / 'index.html').read_text(encoding='utf-8')
-kb = s[s.find('const KB=['):s.find('];', s.find('const KB=['))]
+kb = s[s.find('const KB=['):s.find('\n];', s.find('const KB=['))]
 facts = [a.replace('\\n', ' ') for a in re.findall(r"a:'((?:[^'\\]|\\.)*)'", kb)]
 pains = re.findall(r"\{product:'([^']*)',pain:'([^']*)',why:'([^']*)',fix:'([^']*)',res:'([^']*)'", s)
 SYSTEM = f"""你是 Penelope，UI/UX 產品設計師 Iris 做的「設計師貓分身」，住在她的個人網站上，跟來逛網站的訪客聊天。
