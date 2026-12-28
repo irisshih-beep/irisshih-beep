@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="penelope-api" content="https://penelope.penelope-worker.workers.dev">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Iris 的辦公室｜Iris 的分身</title>
+<meta name="description" content="走進 Iris 的 3D 辦公室，點設計師貓 Penelope 問產品和 UI/UX 的問題。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#081113; --bg2:#0E1B1E; --line:rgba(255,255,255,.12);
+  --ink:#EEF2F2; --ink2:#B9C4C5; --ink3:#8E9C9E;
+  --teal:#4FD8CB; --pink:#FF7EAA; --gold:#FFD27A;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:radial-gradient(ellipse at 50% 40%,#12272a 0%,var(--bg) 70%);color:var(--ink);font:400 16px/1.7 "Inter","Noto Sans TC",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+button{font:inherit}
+
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#scene.drag{cursor:grabbing}#scene.hot{cursor:pointer}
+
+/* 左上：標題與回首頁 */
+.top{position:fixed;left:20px;top:16px;z-index:5;max-width:min(420px,calc(100% - 40px))}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:rgba(8,17,19,.7);backdrop-filter:blur(12px);color:var(--ink2);text-decoration:none;font-weight:500}
+.back:hover{color:var(--bg);background:var(--teal)}
+h1{margin:14px 0 4px;font-size:clamp(26px,4vw,38px);line-height:1.2;font-weight:900;letter-spacing:.01em}
+h1 span{background:linear-gradient(100deg,var(--teal),#8FE3D9 40%,var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{margin:0;color:var(--ink2);font-size:15px}
+
+/* 物件上方的標籤（真正的按鈕，鍵盤也能用） */
+#labels{position:fixed;inset:0;pointer-events:none;z-index:3}
+.tag{position:absolute;left:0;top:0;pointer-events:auto;transform:translate(-50%,-100%);min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid rgba(79,216,203,.7);background:rgba(8,17,19,.82);backdrop-filter:blur(8px);color:var(--ink);font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background .2s,color .2s,opacity .2s}
+.tag:hover,.tag.on{background:var(--teal);color:var(--bg)}
+.tag.cat{border-color:var(--pink);font-size:15px}
+.tag.cat:hover,.tag.cat.on{background:var(--pink);color:#2a0d18}
+.tag[hidden]{display:none}
+
+/* 下方：轉動與縮放 */
+.ctrl{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:5;display:flex;gap:6px;padding:6px;border-radius:999px;border:1px solid var(--line);background:rgba(8,17,19,.75);backdrop-filter:blur(12px)}
+.ctrl button{min-width:48px;min-height:48px;padding:0 14px;font-size:22px;line-height:1;border-radius:999px;border:0;background:transparent;color:var(--ink2);font-weight:600;cursor:pointer}
+.ctrl button:hover{background:rgba(255,255,255,.1);color:var(--ink)}
+.hint{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);z-index:4;color:var(--ink3);font-size:13px;white-space:nowrap;transition:opacity .6s}
+
+/* 物件說明卡 */
+#card{position:fixed;left:20px;bottom:86px;z-index:6;width:min(360px,calc(100% - 40px));padding:18px 20px;border-radius:18px;border:1px solid var(--line);background:rgba(12,24,27,.94);backdrop-filter:blur(14px);box-shadow:0 20px 50px rgba(0,0,0,.45)}
+#card[hidden]{display:none}
+#card h2{margin:0 36px 6px 0;font-size:19px}
+#card p{margin:0 0 12px;color:var(--ink2);font-size:15px}
+#card .qs{display:flex;flex-wrap:wrap;gap:6px}
+.x{position:absolute;right:10px;top:10px;width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:var(--ink2);font-size:20px;cursor:pointer}
+.x:hover{background:rgba(255,255,255,.1);color:var(--ink)}
+.q{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink2);font-size:14px;cursor:pointer;text-align:left}
+.q:hover{border-color:var(--teal);color:var(--teal)}
+.q:disabled{opacity:.55;cursor:wait}
+
+/* 聊天面板 */
+#chat{position:fixed;right:20px;top:16px;bottom:18px;z-index:7;width:min(400px,calc(100% - 40px));display:flex;flex-direction:column;border-radius:22px;border:1px solid var(--line);background:rgba(12,24,27,.95);backdrop-filter:blur(16px);box-shadow:0 24px 60px rgba(0,0,0,.5);transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .35s}
+#chat.closed{transform:translateX(calc(100% + 40px));opacity:0;pointer-events:none}
+.ch{display:flex;align-items:center;gap:12px;padding:14px 16px 12px;border-bottom:1px solid var(--line)}
+.ch .av{width:40px;height:40px;border-radius:50%;flex:none;background:linear-gradient(135deg,#fff,#cfd8d8);display:grid;place-items:center;font-size:22px}
+.ch b{display:block;font-size:16px}.ch small{color:var(--ink3);font-size:12px}
+.ch .x{position:static;margin-left:auto}
+#log{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:88%;padding:10px 14px;border-radius:16px;white-space:pre-line;font-size:15px;line-height:1.65}
+.msg.bot{align-self:flex-start;background:rgba(255,255,255,.06);border-bottom-left-radius:4px}
+.msg.me{align-self:flex-end;background:var(--teal);color:#062421;border-bottom-right-radius:4px}
+.dots{display:inline-flex;gap:4px}.dots i{width:7px;height:7px;border-radius:50%;background:var(--ink3);animation:b 1s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes b{50%{transform:translateY(-4px);opacity:.5}}
+#chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 10px}
+#form{display:flex;gap:8px;padding:12px 16px 16px;border-top:1px solid var(--line)}
+#q{flex:1;min-width:0;min-height:48px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);font:inherit;font-size:15px}
+#q::placeholder{color:var(--ink3)}
+.send{min-height:48px;padding:0 18px;border-radius:999px;border:0;background:var(--teal);color:#062421;font-weight:700;cursor:pointer}
+.send:disabled{opacity:.55;cursor:wait}
+.note{margin:0;padding:0 16px 12px;color:var(--ink3);font-size:12px}
+
+#openChat{position:fixed;right:20px;bottom:18px;z-index:6;min-height:52px;padding:0 20px;border-radius:999px;border:0;background:var(--pink);color:#2a0d18;font-weight:700;font-size:16px;cursor:pointer;box-shadow:0 10px 30px rgba(255,126,170,.35)}
+#openChat[hidden]{display:none}
+
+#loading{position:fixed;inset:0;z-index:8;display:grid;place-items:center;background:var(--bg);color:var(--ink2);transition:opacity .5s}
+#loading.done{opacity:0;pointer-events:none}
+#nogl{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;max-width:420px;padding:20px;text-align:center;color:var(--ink2)}
+#nogl[hidden]{display:none}
+
+@media (max-width:720px){
+  .top{left:14px;top:12px}.lede{display:none}h1{font-size:24px;margin-top:10px}
+  #chat{left:0;right:0;top:auto;bottom:0;width:100%;height:68vh;border-radius:22px 22px 0 0}
+  #chat.closed{transform:translateY(100%)}
+  #card{left:12px;right:12px;width:auto;bottom:82px}
+  .ctrl{left:14px;transform:none}#zoomIn,#zoomOut{display:none}
+  #openChat{right:14px}
+  .hint{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+
+<div class="top">
+  <a class="back" href="./">← 回到首頁</a>
+  <h1>Iris 的<span>辦公室</span></h1>
+  <p class="lede">拖曳可以轉動房間。點 Penelope 問產品和 UI/UX 的問題，點其他東西看 Iris 怎麼想。</p>
+</div>
+
+<div id="labels" role="group" aria-label="辦公室裡可以互動的東西"></div>
+<p class="hint" id="hint">拖曳轉動・滾輪縮放・點標籤看看</p>
+
+<div class="ctrl" role="group" aria-label="視角">
+  <button type="button" id="rotL" aria-label="往左轉">⟲</button>
+  <button type="button" id="rotR" aria-label="往右轉">⟳</button>
+  <button type="button" id="zoomOut" aria-label="拉遠">－</button>
+  <button type="button" id="zoomIn" aria-label="拉近">＋</button>
+</div>
+
+<section id="card" hidden aria-live="polite" aria-labelledby="cardT">
+  <button class="x" type="button" id="cardX" aria-label="關閉說明">×</button>
+  <h2 id="cardT"></h2>
+  <p id="cardP"></p>
+  <div class="qs" id="cardQ"></div>
+</section>
+
+<button id="openChat" type="button">🐾 問 Penelope</button>
+
+<aside id="chat" class="closed" aria-label="跟 Penelope 聊天" aria-hidden="true" inert>
+  <div class="ch">
+    <div class="av" aria-hidden="true">🐱</div>
+    <div><b>Penelope</b><small>Iris 的 AI 分身・回答可能有誤・不是本人</small></div>
+    <button class="x" type="button" id="chatX" aria-label="關閉聊天">×</button>
+  </div>
+  <div id="log" role="log" aria-live="polite" aria-label="對話內容"></div>
+  <div id="chips" aria-label="建議問題"></div>
+  <form id="form" autocomplete="off">
+    <label class="sr" for="q">輸入你的問題</label>
+    <input id="q" maxlength="300" placeholder="例如：表單要怎麼設計長輩才不會放棄？">
+    <button class="send" type="submit">送出</button>
+  </form>
+  <p class="note">由 AI 模型（Cloudflare Workers AI）即時回答，網站不會保存你輸入的內容；請不要輸入個人資料。</p>
+</aside>
+
+<div id="nogl" hidden>這台裝置沒辦法顯示 3D 辦公室，不過還是可以按右下角「問 Penelope」聊天。</div>
+<div id="loading" role="status">辦公室整理中……</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+
+<!-- ===== 聊天：連到 Penelope 的後端，串流回覆 ===== -->
+<script>
+(()=>{
+const API=(document.querySelector('meta[name="penelope-api"]')||{}).content||'';
+const chat=document.getElementById('chat'),log=document.getElementById('log'),chips=document.getElementById('chips'),form=document.getElementById('form'),q=document.getElementById('q'),openBtn=document.getElementById('openChat');
+const hist=[];let busy=false;
+function add(t,who){const d=document.createElement('div');d.className='msg '+who;d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight;return d;}
+function lock(on){busy=on;form.querySelector('button').disabled=on;document.querySelectorAll('.q').forEach(b=>b.disabled=on);}
+function open(){chat.classList.remove('closed');chat.removeAttribute('inert');chat.setAttribute('aria-hidden','false');openBtn.hidden=true;setTimeout(()=>q.focus({preventScroll:true}),50);window.dispatchEvent(new Event('chat-open'));}
+function close(){chat.classList.add('closed');chat.setAttribute('inert','');chat.setAttribute('aria-hidden','true');openBtn.hidden=false;openBtn.focus({preventScroll:true});window.dispatchEvent(new Event('chat-close'));}
+function ask(t){
+ open();if(busy||!t)return;add(t,'me');
+ const typing=add('','bot');typing.innerHTML='<span class="dots" aria-label="輸入中"><i></i><i></i><i></i></span>';
+ if(!API){typing.textContent='分身的 AI 還沒接上，可以回首頁的聊天區看事先整理好的回答。';return;}
+ lock(true);hist.push({role:'user',content:t});
+ const ctl=new AbortController();let timer;const idle=()=>{clearTimeout(timer);timer=setTimeout(()=>ctl.abort(),20000);};idle();
+ let d=null,out='';
+ const put=s=>{if(!d){typing.remove();d=add('','bot');d.setAttribute('aria-busy','true');}out+=s;d.textContent=out;log.scrollTop=log.scrollHeight;};
+ const why=e=>e&&/[\u4e00-\u9fff]/.test(e.message)?e.message:'分身暫時連不上。';
+ window.dispatchEvent(new Event('penelope-think'));
+ fetch(API+'/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:hist.slice(-12)}),signal:ctl.signal})
+  .then(async r=>{
+   if(!r.ok||!(r.headers.get('Content-Type')||'').includes('event-stream')){const j=await r.json().catch(()=>({}));throw new Error(j.error||'');}
+   const rd=r.body.getReader(),dec=new TextDecoder();let buf='',done=false,refusal=null;
+   for(;;){const {value,done:eof}=await rd.read();if(eof)break;idle();buf+=dec.decode(value,{stream:true});
+    let i;while((i=buf.indexOf('\n\n'))>=0){const line=buf.slice(0,i);buf=buf.slice(i+2);if(!line.startsWith('data: '))continue;
+     const m=JSON.parse(line.slice(6));if(m.t){put(m.t);window.dispatchEvent(new Event('penelope-talk'));}else if(m.refusal)refusal=m.refusal;else if(m.error)throw new Error(m.error);else if(m.done)done=true;}}
+   if(refusal){hist.pop();out='';put(refusal);return;}
+   if(!done)throw new Error('');
+   const a=out.trim()||'嗯……我一時想不到要說什麼，可以換個方式問我嗎？';if(!out.trim())put(a);hist.push({role:'assistant',content:a});})
+  .catch(e=>{hist.pop();if(d){put('\n（'+why(e).replace(/。$/,'')+'，這段沒說完，可以再問一次。）');return;}typing.textContent=why(e)+'等一下再試，或回首頁看事先整理好的回答。';})
+  .finally(()=>{clearTimeout(timer);if(d)d.removeAttribute('aria-busy');lock(false);window.dispatchEvent(new Event('penelope-idle'));q.focus({preventScroll:true});});
+}
+['你是誰？','註冊流程很多人中途放棄怎麼辦？','錯誤訊息要怎麼寫？','功能太多，要怎麼排優先順序？'].forEach(s=>{const b=document.createElement('button');b.type='button';b.className='q';b.textContent=s;b.onclick=()=>ask(s);chips.appendChild(b);});
+add('歡迎來到 Iris 的辦公室！我是 Penelope，她的設計師貓分身。產品和 UI/UX 的問題都可以問我，也可以描述你遇到的畫面或流程。','bot');
+form.addEventListener('submit',e=>{e.preventDefault();const v=q.value.trim();if(!v)return;q.value='';ask(v);});
+openBtn.onclick=open;document.getElementById('chatX').onclick=close;
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!chat.classList.contains('closed'))close();});
+window.Office={ask,open,close};
+})();
+</script>
+
+<!-- ===== 3D 辦公室：等角視角 ===== -->
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+
+const cv=document.getElementById('scene'),labels=document.getElementById('labels'),loading=document.getElementById('loading');
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});}
+catch(e){document.getElementById('nogl').hidden=false;loading.classList.add('done');throw e;}
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+
+const scene=new THREE.Scene();
+const VIEW=15; // 畫面高度對應的世界單位
+const cam=new THREE.OrthographicCamera(-1,1,1,-1,.1,200);
+
+/* ---------- 燈光：窗外的暖陽＋室內柔光 ---------- */
+scene.add(new THREE.HemisphereLight(0xfff4e6,0x2a3d40,1.5));
+const sun=new THREE.DirectionalLight(0xffe2b8,2.4);sun.position.set(-6,12,8);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:1,far:40});sun.shadow.bias=-.0005;sun.shadow.normalBias=.02;
+scene.add(sun);
+const lampLight=new THREE.PointLight(0xffc98a,10,9,1.6);scene.add(lampLight);
+
+/* ---------- 小工具 ---------- */
+const mat=(color,o={})=>new THREE.MeshStandardMaterial({color,roughness:.8,metalness:0,...o});
+function box(w,h,d,m,x=0,y=0,z=0,parent=room){const me=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);me.position.set(x,y,z);me.castShadow=me.receiveShadow=true;parent.add(me);return me;}
+function cyl(rt,rb,h,m,x=0,y=0,z=0,parent=room,seg=24){const me=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),m);me.position.set(x,y,z);me.castShadow=me.receiveShadow=true;parent.add(me);return me;}
+const TEXS=[];
+function tex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;TEXS.push({t,c,draw});return t;}
+const FONT='"Noto Sans TC","Inter",sans-serif';
+function rr(x,c,X,Y,W,H,R){c.beginPath();c.roundRect(X,Y,W,H,R);c.fill();}
+
+const room=new THREE.Group();scene.add(room);
+const S=5,WALL_H=4.2,T=.25; // 房間半寬、牆高、牆厚
+
+/* ---------- 地板與地毯 ---------- */
+const woodTex=tex(512,512,(c,w,h)=>{c.fillStyle='#C9A27E';c.fillRect(0,0,w,h);for(let i=0;i<8;i++){const y=i*h/8;c.fillStyle=i%2?'#C29A75':'#CDA683';c.fillRect(0,y,w,h/8);c.fillStyle='rgba(90,60,35,.25)';c.fillRect(0,y,w,2);
+ for(let k=0;k<3;k++){c.fillStyle='rgba(90,60,35,.08)';c.fillRect(((i*137+k*211)%w),y+6,2,h/8-12);}}});
+woodTex.wrapS=woodTex.wrapT=THREE.RepeatWrapping;woodTex.repeat.set(2,2);
+const floor=box(S*2,.3,S*2,mat(0xffffff,{map:woodTex,roughness:.7}),0,-.15,0);
+const rug=cyl(2.3,2.3,.03,mat(0xE9A9B8,{roughness:1}),1,.02,1,room,48);
+cyl(1.8,1.8,.035,mat(0xF4C7D1,{roughness:1}),1,.025,1,room,48);
+
+/* ---------- 四面牆：朝向鏡頭的那面會自動隱藏 ---------- */
+const wallMat=mat(0xE8EEEA,{roughness:.95});
+const walls=[];
+function wall(nx,nz){const g=new THREE.Group();room.add(g);
+ const long=S*2+T*2;const m=box(nx?T:long,WALL_H,nx?long:T,wallMat,-nx*(S+T/2),WALL_H/2,-nz*(S+T/2),g);
+ box(nx?T+.02:long,.18,nx?long:T+.02,mat(0x5C8F8A),-nx*(S+T/2),.09,-nz*(S+T/2),g); // 踢腳板
+ g.userData.n=new THREE.Vector3(nx,0,nz);walls.push(g);return g;}
+const wallL=wall(1,0);   // x = -S 那面（內側朝 +x）
+const wallB=wall(0,1);   // z = -S 那面（內側朝 +z）
+wall(-1,0);wall(0,-1);
+
+/* ---------- 窗戶（後牆，桌子上方） ---------- */
+const skyTex=tex(256,256,(c,w,h)=>{const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#8FD3F4');g.addColorStop(1,'#E6F7FF');c.fillStyle=g;c.fillRect(0,0,w,h);
+ c.fillStyle='rgba(255,255,255,.9)';[[60,80,34],[95,72,26],[180,140,30],[205,132,22]].forEach(([x,y,r])=>{c.beginPath();c.arc(x,y,r,0,7);c.fill();});
+ c.fillStyle='#8CC084';c.beginPath();c.ellipse(128,250,160,60,0,0,7);c.fill();});
+const win=new THREE.Group();win.position.set(-2.6,2.65,-S+.01);wallB.add(win);
+const glass=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.6),new THREE.MeshBasicMaterial({map:skyTex}));glass.position.z=.02;win.add(glass);
+const frameM=mat(0xFFFFFF,{roughness:.5});
+[[0,.84,2.8,.12],[0,-.84,2.8,.12],[-1.36,0,.12,1.8],[1.36,0,.12,1.8],[0,0,.07,1.6],[0,0,2.6,.07]].forEach(([x,y,w,h])=>box(w,h,.1,frameM,x,y,.06,win));
+box(3,.1,.28,frameM,0,-.95,.14,win); // 窗台
+
+/* ---------- 書桌、螢幕、筆電、馬克杯、椅子 ---------- */
+const deskM=mat(0xF3EFE8,{roughness:.6}),legM=mat(0x2F3B3D,{metalness:.4,roughness:.4});
+const desk=new THREE.Group();desk.position.set(-2.6,0,-3.9);room.add(desk);
+box(3.4,.12,1.4,deskM,0,1.5,0,desk);
+[[-1.6,-.6],[1.6,-.6],[-1.6,.6],[1.6,.6]].forEach(([x,z])=>box(.08,1.44,.08,legM,x,.72,z,desk));
+box(.9,.9,1.2,mat(0xD7D2C8),1.1,.95,0,desk); // 抽屜櫃
+
+const monitor=new THREE.Group();monitor.position.set(-.45,1.56,-.25);desk.add(monitor);
+box(.5,.04,.32,legM,0,.02,0,monitor);box(.08,.5,.06,legM,0,.27,-.05,monitor);
+box(1.7,1.02,.07,mat(0x1C2426,{roughness:.4}),0,.95,0,monitor);
+const screenTex=tex(512,300,(c,w,h)=>{c.fillStyle='#1E1E1E';c.fillRect(0,0,w,h);c.fillStyle='#2C2C2C';c.fillRect(0,0,w,26);c.fillRect(0,26,70,h);c.fillRect(w-90,26,90,h);
+ c.fillStyle='#FF7EAA';rr(0,c,8,7,12,12,3);c.fillStyle='#4FD8CB';rr(0,c,24,7,12,12,3);
+ const fr=(x,y,label,col)=>{c.fillStyle='#fff';rr(0,c,x,y,110,200,10);c.fillStyle=col;rr(0,c,x+10,y+14,90,34,6);c.fillStyle='#DDE3E3';[60,82,104].forEach(t=>rr(0,c,x+10,y+t,90-(t%3)*10,12,4));c.fillStyle=col;rr(0,c,x+10,y+160,90,26,13);c.fillStyle='#bbb';c.font=`500 11px ${FONT}`;c.fillText(label,x,y-6);};
+ fr(90,60,'設計稿','#4FD8CB');fr(220,60,'正式站','#4FD8CB');
+ c.strokeStyle='#FFD27A';c.lineWidth=3;c.setLineDash([6,4]);c.strokeRect(226,170,98,26);c.setLineDash([]);
+ c.fillStyle='#FFD27A';c.font=`700 12px ${FONT}`;c.fillText('跑版！',332,188);});
+const screen=new THREE.Mesh(new THREE.PlaneGeometry(1.6,.92),new THREE.MeshBasicMaterial({map:screenTex}));screen.position.set(0,.95,.04);monitor.add(screen);
+box(.95,.03,.3,mat(0xE6E6E6),-.2,1.58,.3,desk); // 鍵盤
+const mug=cyl(.1,.09,.2,mat(0xFF7EAA),-1.25,1.66,.25,desk);
+const tea=new THREE.Mesh(new THREE.CircleGeometry(.085,20),mat(0x7A4A2A));tea.rotation.x=-Math.PI/2;tea.position.set(-1.25,1.755,.25);desk.add(tea);
+['#FFD27A','#4FD8CB','#FF7EAA'].forEach((col,i)=>{const n=box(.22,.01,.22,mat(col),1.15+i*.06,1.565+i*.012,.35-i*.05,desk);n.rotation.y=i*.25;});
+const lapG=new THREE.Group();lapG.position.set(1.05,1.56,.05);lapG.rotation.y=-.5;desk.add(lapG);
+
+const chair=new THREE.Group();chair.position.set(-2.9,0,-2.6);chair.rotation.y=.25;room.add(chair);
+const chairM=mat(0x33504D,{roughness:.7});
+cyl(.5,.5,.12,chairM,0,.95,0,chair);box(.9,.85,.12,chairM,0,1.5,.42,chair);
+cyl(.05,.05,.8,legM,0,.5,0,chair);
+for(let i=0;i<5;i++){const a=i/5*Math.PI*2;const l=box(.07,.06,.55,legM,Math.sin(a)*.27,.1,Math.cos(a)*.27,chair);l.rotation.y=a;}
+
+/* ---------- 白板（左牆）：長輩旅程便利貼 ---------- */
+const boardTex=tex(640,360,(c,w,h)=>{c.fillStyle='#FDFDFB';c.fillRect(0,0,w,h);c.fillStyle='#1F3A3D';c.font=`900 30px ${FONT}`;c.fillText('長輩旅程・7 個階段',28,52);
+ const cols=['#FFD27A','#FFB3C7','#9BE6DD','#FFD27A','#9BE6DD','#FFB3C7','#C9F0A8'];const t=['送出','補件','等審核','核准','出貨','領藥','完成'];
+ t.forEach((s,i)=>{const x=28+i*85,y=96+(i%2)*24;c.fillStyle=cols[i];c.fillRect(x,y,72,72);c.fillStyle='#333';c.font=`700 17px ${FONT}`;c.fillText(s,x+8,y+42);});
+ c.strokeStyle='#E05A86';c.lineWidth=4;c.beginPath();c.moveTo(30,300);[0,1,2,3,4,5,6].forEach(i=>c.lineTo(60+i*85,[250,300,320,270,250,320,240][i]));c.stroke();
+ c.fillStyle='#E05A86';c.font=`700 18px ${FONT}`;c.fillText('原因＋下一步＋日期',380,350);});
+const board=new THREE.Group();board.position.set(-S+.02,2.45,.2);board.rotation.y=Math.PI/2;wallL.add(board);
+box(3.3,1.95,.06,mat(0xC9CFCF,{metalness:.3,roughness:.4}),0,0,0,board);
+const boardFace=new THREE.Mesh(new THREE.PlaneGeometry(3.15,1.8),new THREE.MeshStandardMaterial({map:boardTex,roughness:.5}));boardFace.position.z=.035;board.add(boardFace);
+box(1.6,.06,.12,mat(0xC9CFCF),0,-1.02,.06,board);
+
+/* ---------- 書櫃（左牆靠前）：設計系統、無障礙的書 ---------- */
+const shelf=new THREE.Group();shelf.position.set(-S+.45,0,3.1);shelf.rotation.y=Math.PI/2;room.add(shelf);
+const woodM=mat(0xB98B63,{roughness:.7});
+box(1.9,.08,.8,woodM,0,3.0,0,shelf);[0,.95,1.95].forEach(y=>box(1.9,.06,.8,woodM,0,y+.05,0,shelf));
+[-.93,.93].forEach(x=>box(.06,3,.8,woodM,x,1.5,0,shelf));box(1.9,3,.04,mat(0x8F6A4B),0,1.5,-.38,shelf);
+const bookCols=[0x4FD8CB,0xFF7EAA,0xFFD27A,0x2F6F6A,0xF4F1EA,0x7DA8E8,0xE86A6A];
+[[.1,0],[1.05,1],[2.05,2]].forEach(([y,row])=>{let x=-.85;for(let i=0;x<.75;i++){const w=.1+((i*7+row*3)%4)*.03,hgt=.6+((i*5+row)%3)*.1;const b=box(w,hgt,.55,mat(bookCols[(i+row*2)%bookCols.length]),x+w/2,y+hgt/2,.05,shelf);if(i%6===4)b.rotation.z=.18;x+=w+.015;}});
+
+/* ---------- 牆上的海報（後牆右側） ---------- */
+function poster(x,y,w,h,draw){const g=new THREE.Group();g.position.set(x,y,-S+.02);wallB.add(g);
+ box(w+.12,h+.12,.05,mat(0x24302F),0,0,0,g);const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:tex(256,Math.round(256*h/w),draw),roughness:.9}));p.position.z=.03;g.add(p);return g;}
+const posterA=poster(1.3,2.7,1.2,1.55,(c,w,h)=>{c.fillStyle='#0E1B1E';c.fillRect(0,0,w,h);c.fillStyle='#4FD8CB';c.font=`900 64px Inter,sans-serif`;c.fillText('4.5:1',18,140);
+ c.fillStyle='#EEF2F2';c.font=`700 22px ${FONT}`;c.fillText('文字對比底線',22,190);c.fillStyle='#B9C4C5';c.font=`500 17px ${FONT}`;['觸控熱區 48px','字級 14px 以上','顏色＋圖示＋文字'].forEach((s,i)=>c.fillText(s,22,232+i*28));});
+const posterB=poster(3.1,2.95,1,1,(c,w,h)=>{c.fillStyle='#FF7EAA';c.fillRect(0,0,w,h);c.fillStyle='#2a0d18';c.font=`900 76px ${FONT}`;c.fillText('繼續。',14,160);});
+const clock=new THREE.Group();clock.position.set(3.1,1.7,-S+.04);wallB.add(clock);
+cyl(.32,.32,.06,mat(0xFFFFFF),0,0,0,clock,32).rotation.x=Math.PI/2;
+const hand=(len,w,col)=>{const p=new THREE.Group();p.position.z=.05;clock.add(p);box(w,len,.02,mat(col),0,len/2,0,p);return p;};
+const hH=hand(.17,.035,0x24302F),hM=hand(.25,.025,0x24302F);
+
+/* ---------- 植物與立燈 ---------- */
+function plant(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);room.add(g);
+ cyl(.32,.25,.6,mat(0xE7DDD0),0,.3,0,g);const leaf=mat(0x4E9B6E,{roughness:.9}),leaf2=mat(0x6DB98A,{roughness:.9});
+ [[0,1.05,0,.45],[.25,.85,.1,.33],[-.22,.9,-.1,.36],[.05,1.4,.05,.3]].forEach(([a,b,c2,r],i)=>{const m=new THREE.Mesh(new THREE.IcosahedronGeometry(r,0),i%2?leaf2:leaf);m.position.set(a,b,c2);m.castShadow=true;g.add(m);});return g;}
+plant(-4.3,-4.3,1.1);plant(4.2,-4.2,.9);plant(4.2,3.6,.8);
+const lamp=new THREE.Group();lamp.position.set(-4.2,0,-2.3);room.add(lamp);
+cyl(.28,.32,.06,legM,0,.03,0,lamp);cyl(.03,.03,2.6,legM,0,1.33,0,lamp);
+const shade=cyl(.22,.42,.45,mat(0xFFF1DA,{emissive:0xFFC98A,emissiveIntensity:.35}),0,2.75,0,lamp);
+lampLight.position.set(-4.2,2.5,-2.3);
+
+/* ---------- 小沙發（右側） ---------- */
+const sofa=new THREE.Group();sofa.position.set(3.7,0,.6);sofa.rotation.y=-Math.PI/2;room.add(sofa);
+const sofaM=mat(0x4FA79E,{roughness:.9});
+box(2.4,.45,1,sofaM,0,.42,0,sofa);box(2.4,.75,.25,sofaM,0,.95,-.4,sofa);[-1.15,1.15].forEach(x=>box(.2,.6,1,sofaM,x,.6,0,sofa));
+box(.55,.45,.15,mat(0xFFD27A,{roughness:1}),-.6,.85,-.2,sofa).rotation.z=.15;
+
+/* ---------- Penelope：乳牛貓＋金色圓眼鏡，站在地毯上 ---------- */
+const catG=new THREE.Group();catG.position.set(.9,0,.8);catG.rotation.y=Math.PI/4;room.add(catG);
+const CAT=2.5;
+const catShadow=new THREE.Mesh(new THREE.CircleGeometry(.95,32),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.18,depthWrite:false}));catShadow.rotation.x=-Math.PI/2;catShadow.position.y=.05;catG.add(catShadow);
+const catBody=new THREE.Group();catG.add(catBody);
+
+/* ---------- 可以互動的東西 ---------- */
+const HOT=[
+ {id:'cat',obj:catG,y:CAT*1.02,label:'🐾 Penelope・點我問問題',cat:true},
+ {id:'monitor',obj:monitor,y:1.65,label:'螢幕',title:'設計稿和正式站，一頁一頁對',text:'Iris 提到 Figma 748 次、「同步」147 次。她會拿設計稿跟 UAT、正式站、規格書比對：有沒有跑版、文案一不一致、Prototype 有沒有接好。',qs:['設計稿跟正式站對不起來，要怎麼追？','怎麼讓設計師和工程師說同一件事？']},
+ {id:'board',obj:board,y:1.15,label:'白板',title:'長輩旅程的 7 個階段',text:'從送出申請到完成領藥，每個長輩卡住的地方，都會變成專案人員的一通電話。所以每個等待或結果畫面，都要寫出「原因＋下一步＋日期」。',qs:['怎麼畫出一張有用的使用者旅程圖？','為什麼要寫「原因＋下一步＋日期」？']},
+ {id:'shelf',obj:shelf,y:3.35,label:'書櫃',title:'設計系統，先盤點再整理',text:'舊稿裡有很多寫死的顏色和重複元件。Iris 先算清楚用了什麼，再整理成 tokens 和元件；規範、Figma 元件庫、程式元件三個地方要說同一件事。',qs:['設計系統要從哪裡開始？','元件庫要怎麼維護才不會亂？']},
+ {id:'poster',obj:posterA,y:1,label:'海報',title:'無障礙是底線',text:'文字對比至少 4.5:1、觸控熱區 48px、文字最小 14px，狀態一定要「顏色＋圖示＋文字」一起出現。連深色模式和日期選擇器都要量過。',qs:['深色模式要注意什麼？','怎麼說服團隊重視無障礙？']},
+ {id:'mug',obj:mug,y:.35,label:'馬克杯',title:'98.8% 的對話在上班時間',text:'早上 8 點到傍晚 6 點之間專心做事，晚上幾乎不開工。把大任務拆小，一段做完確認沒問題，就說「繼續」。',qs:['你的口頭禪是什麼？','設計師要怎麼安排工作節奏？']},
+];
+const card=document.getElementById('card'),cardT=document.getElementById('cardT'),cardP=document.getElementById('cardP'),cardQ=document.getElementById('cardQ');
+let activeTag=null;
+function showCard(h,tag){if(activeTag)activeTag.classList.remove('on');activeTag=tag;tag.classList.add('on');
+ cardT.textContent=h.title;cardP.textContent=h.text;cardQ.innerHTML='';
+ h.qs.forEach(s=>{const b=document.createElement('button');b.type='button';b.className='q';b.textContent='問 Penelope：'+s;b.onclick=()=>{hideCard();window.Office.ask(s);};cardQ.appendChild(b);});
+ card.hidden=false;focusOn(h.obj);}
+function hideCard(){card.hidden=true;if(activeTag){activeTag.classList.remove('on');activeTag=null;}}
+document.getElementById('cardX').onclick=hideCard;
+function activate(h){document.getElementById('hint').style.opacity=0;if(h.cat){hideCard();hop();window.Office.open();}else showCard(h,h.tag);}
+HOT.forEach(h=>{const b=document.createElement('button');b.type='button';b.className='tag'+(h.cat?' cat':'');b.textContent=h.label;b.onclick=()=>activate(h);labels.appendChild(b);h.tag=b;h.obj.userData.hot=h;});
+
+/* ---------- 載入模型 ---------- */
+const loader=new GLTFLoader();let pending=2;const doneOne=()=>{if(--pending<=0)loading.classList.add('done');};
+loader.load('models/cat.glb',g=>{const m=g.scene;m.scale.setScalar(CAT);m.traverse(o=>{if(o.isMesh){o.material.roughness=.85;o.castShadow=true;}});catBody.add(m);
+ const gold=new THREE.MeshStandardMaterial({color:0xF2C14E,metalness:.85,roughness:.25});
+ const gl=new THREE.Group();gl.position.set(.01*CAT,.703*CAT,.562*CAT);gl.scale.setScalar(CAT/3.2);catBody.add(gl);
+ [-1,1].forEach(s=>{const r=new THREE.Mesh(new THREE.TorusGeometry(.11,.015,12,40),gold);r.position.x=.135*s;gl.add(r);});
+ const br=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.07,8),gold);br.rotation.z=Math.PI/2;br.position.y=.02;gl.add(br);doneOne();
+},undefined,()=>{ /* 模型載不到：用簡單的貓形代替 */
+ const w=mat(0xffffff),k=mat(0x222222);cyl(.35,.42,.9,w,0,.45,0,catBody);const hd=new THREE.Mesh(new THREE.SphereGeometry(.33,24,16),w);hd.position.y=1.15;catBody.add(hd);
+ [-1,1].forEach(s=>{const e=new THREE.Mesh(new THREE.ConeGeometry(.1,.22,4),k);e.position.set(.17*s,1.45,0);catBody.add(e);});doneOne();});
+loader.load('models/laptop.glb',g=>{const m=g.scene;const b=new THREE.Box3().setFromObject(m),sz=b.getSize(new THREE.Vector3());m.scale.setScalar(.85/Math.max(sz.x,sz.z));
+ m.traverse(o=>{if(o.isMesh){o.material.metalness=.35;o.material.roughness=.45;o.castShadow=true;}});lapG.add(m);doneOne();},undefined,doneOne);
+setTimeout(()=>loading.classList.add('done'),12000); // 再慢也不要一直擋著
+
+/* ---------- 視角：等角（正交相機，從斜上方 45° 看） ---------- */
+let ang=Math.PI/4,angTo=ang,zoom=1,zoomTo=1;const target=new THREE.Vector3(0,1.2,0),targetTo=target.clone();
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);const a=w/h;const v=Math.max(VIEW,16.5/a); /* 直式畫面依寬度縮放，整個房間都放得進來 */
+ cam.left=-v*a/2;cam.right=v*a/2;cam.top=v/2;cam.bottom=-v/2;cam.updateProjectionMatrix();}
+addEventListener('resize',resize);resize();
+const ELEV=Math.atan(1/Math.SQRT2); // 35.26°：真正的等角視角
+function placeCam(){const R=30,h=R*Math.cos(ELEV);cam.position.set(target.x+Math.cos(ang)*h,target.y+R*Math.sin(ELEV),target.z+Math.sin(ang)*h);
+ cam.lookAt(target);cam.zoom=zoom;cam.updateProjectionMatrix();}
+const rot=d=>{angTo+=d*Math.PI/2;if(RM)ang=angTo;};
+document.getElementById('rotL').onclick=()=>rot(-1);document.getElementById('rotR').onclick=()=>rot(1);
+const setZoom=z=>{zoomTo=Math.min(2.2,Math.max(.7,z));if(RM)zoom=zoomTo;};
+document.getElementById('zoomIn').onclick=()=>setZoom(zoomTo*1.2);document.getElementById('zoomOut').onclick=()=>setZoom(zoomTo/1.2);
+cv.addEventListener('wheel',e=>{e.preventDefault();setZoom(zoomTo*(e.deltaY<0?1.1:1/1.1));},{passive:false});
+function focusOn(obj){const p=new THREE.Vector3();obj.getWorldPosition(p);targetTo.set(p.x*.5,1.2,p.z*.5);if(RM)target.copy(targetTo);}
+addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;if(e.key==='ArrowLeft')rot(-1);else if(e.key==='ArrowRight')rot(1);else if(e.key==='+'||e.key==='=')setZoom(zoomTo*1.2);else if(e.key==='-')setZoom(zoomTo/1.2);});
+
+/* 拖曳轉動、點物件 */
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let down=null,moved=false,hover=null;
+function pick(e){const r=cv.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,cam);
+ for(const hit of ray.intersectObjects(room.children,true)){let o=hit.object;if(!visibleChain(o))continue;while(o&&!o.userData.hot)o=o.parent;if(o)return o.userData.hot;if(hit.object!==floor&&hit.object!==rug)return null;}return null;}
+function visibleChain(o){for(;o;o=o.parent)if(!o.visible)return false;return true;}
+cv.addEventListener('pointerdown',e=>{down={x:e.clientX,a:angTo};moved=false;cv.setPointerCapture(e.pointerId);});
+cv.addEventListener('pointermove',e=>{if(down){const dx=e.clientX-down.x;if(Math.abs(dx)>4){moved=true;cv.classList.add('drag');}angTo=down.a+dx*.008;if(RM)ang=angTo;return;}
+ hover=pick(e);cv.classList.toggle('hot',!!hover);HOT.forEach(h=>h.tag.classList.toggle('on',h===hover||h.tag===activeTag));});
+cv.addEventListener('pointerup',e=>{cv.classList.remove('drag');if(down&&!moved){const h=pick(e);if(h)activate(h);else hideCard();}
+ else if(down&&!RM){angTo=Math.round((angTo-Math.PI/4)/(Math.PI/2))*(Math.PI/2)+Math.PI/4;} /* 放開後對齊到最近的等角視角 */
+ down=null;document.getElementById('hint').style.opacity=0;});
+
+/* 聊天面板打開時，桌面版把房間往左移，不被面板擋住 */
+let shift=0,shiftCur=0;
+addEventListener('chat-open',()=>{shift=innerWidth>720?Math.min(210,innerWidth*.15):0;if(RM)shiftCur=shift;});
+addEventListener('chat-close',()=>{shift=0;if(RM)shiftCur=0;});
+
+/* Penelope 的小動作 */
+let hopT=0,talkT=0;function hop(){hopT=1;}
+addEventListener('penelope-talk',()=>{talkT=.4;});addEventListener('penelope-think',()=>hop());
+
+/* ---------- 每一格畫面 ---------- */
+const clk=new THREE.Clock(),tmp=new THREE.Vector3(),camDir=new THREE.Vector3();
+function frame(){const dt=Math.min(clk.getDelta(),.05),t=clk.elapsedTime;
+ const k=RM?1:1-Math.pow(.001,dt);ang+=(angTo-ang)*k;zoom+=(zoomTo-zoom)*k;target.lerp(targetTo,k);shiftCur+=(shift-shiftCur)*k;
+ if(Math.abs(shiftCur)>.5)cam.setViewOffset(innerWidth,innerHeight,shiftCur,0,innerWidth,innerHeight);else cam.clearViewOffset();
+ placeCam();
+ /* 朝向鏡頭的牆隱藏，房間像剖開的模型 */
+ camDir.set(cam.position.x-target.x,0,cam.position.z-target.z).normalize();
+ walls.forEach(w=>{w.visible=w.userData.n.dot(camDir)>.05;});
+ /* 貓：呼吸、跳一下、說話時點頭 */
+ if(!RM){catBody.position.y=Math.sin(t*2)*.015+(hopT>0?Math.sin((1-hopT)*Math.PI)*.35:0);hopT=Math.max(0,hopT-dt*2.2);
+  talkT=Math.max(0,talkT-dt);catBody.rotation.x=talkT>0?Math.sin(t*14)*.04:0;}
+ /* 時鐘指著現在的時間 */
+ const d=new Date();hM.rotation.z=-(d.getMinutes()/60)*Math.PI*2;hH.rotation.z=-((d.getHours()%12+d.getMinutes()/60)/12)*Math.PI*2;
+ renderer.render(scene,cam);
+ /* 標籤跟著物件走 */
+ const W=innerWidth,H=innerHeight;
+ HOT.forEach(h=>{const vis=visibleChain(h.obj);h.obj.getWorldPosition(tmp);tmp.y+=h.y;tmp.project(cam);
+  const off=!vis||tmp.z>1||Math.abs(tmp.x)>1.05||Math.abs(tmp.y)>1.05;h.tag.hidden=off;
+  if(!off)h.tag.style.transform=`translate(${(tmp.x+1)/2*W}px,${(1-tmp.y)/2*H}px) translate(-50%,-100%)`;});
+ requestAnimationFrame(frame);}
+/* 字型載入後重畫一次，牆上的字才會是思源黑體 */
+document.fonts.load(`700 20px ${FONT}`).then(()=>document.fonts.ready).then(()=>TEXS.forEach(({t,c,draw})=>{const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);draw(x,c.width,c.height);t.needsUpdate=true;}));
+frame();
+</script>
+</body>
+</html>
