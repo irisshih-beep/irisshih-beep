@@ -6,6 +6,7 @@ cd "${0:A:h}" || exit 1
 H=~/.claude/history.jsonl
 QUIET=60
 prev=$(wc -l < $H); dirty=0; last_change=0
+[ "$PENELOPE_CLONE" = 1 ] && dirty=1  # 常駐副本一啟動就先同步一次
 log(){ echo "$(date '+%m/%d %H:%M:%S') $*"; }
 while true; do
   n=$(wc -l < $H)
@@ -15,10 +16,26 @@ while true; do
   fi
   if [ $dirty = 1 ] && [ $(( $(date +%s) - last_change )) -ge $QUIET ]; then
     dirty=0
-    # 常駐用的獨立副本（PENELOPE_CLONE=1）：先丟掉上次的數字、拉最新版再重算，避免蓋掉別處推上來的修改
+    # 常駐用的獨立副本（PENELOPE_CLONE=1）：這份只放自動更新的數字，每次都直接換成 GitHub 最新版再重算，
+    # 推送被拒（別處剛好也推了）就重來，最多 3 次；不做 rebase，所以不會卡在衝突裡。
     if [ "$PENELOPE_CLONE" = 1 ]; then
-      git checkout -q -- index.html README.md && git pull -q --ff-only origin main || log "拉最新版失敗"
-      python3 update_stats.py > /dev/null 2>&1
+      git rebase --abort 2>/dev/null; git merge --abort 2>/dev/null
+      ok=0
+      for try in 1 2 3; do
+        if git fetch -q origin main && git checkout -q -f -B main origin/main; then
+          line=$(python3 update_stats.py 2>&1 | cut -d'（' -f1)
+          if git diff --quiet -- index.html README.md; then ok=2; break; fi
+          git commit -q -m "網站數字自動更新：$line" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- index.html README.md \
+            && git push -q origin main && { ok=1; break; }
+        fi
+        sleep 5
+      done
+      case $ok in
+        1) log "已推上正式網站：$line" ;;
+        2) ;;
+        *) log "推送失敗，1 分鐘後再試"; dirty=1; last_change=$(date +%s) ;;
+      esac
+      sleep 2; continue
     fi
     tmp=$(mktemp -d)
     git show HEAD:index.html > $tmp/index.html && git show HEAD:README.md > $tmp/README.md
