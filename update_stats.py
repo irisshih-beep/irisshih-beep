@@ -8,7 +8,8 @@ FIRST = dt.date(2026, 9, 23)
 CUT_MS = 1798096862361
 BASE_WORDS = [["Figma",748],["更新",241],["繼續",231],["修正",172],["push",161],["commit",155],["同步",147],["畫布",124],["檢查",95],["新增",93],["正式站",81],["快照站",81],["確認",75],["設計系統",73],["Vercel",65],["深色",61],["操作手冊",55],["元件",55],["刪除",51],["中文",50],["規格",48],["截圖",47],["UAT",45],["易用性",43],["跑版",40],["簡報",36],["無障礙",30],["頁框",27],["使用者",19],["對齊",18],["Prototype",15]]
 
-root = pathlib.Path(__file__).resolve().parent
+import sys
+root = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else pathlib.Path(__file__).resolve().parent
 rows = [json.loads(l) for l in open(os.path.expanduser('~/.claude/history.jsonl'), encoding='utf-8') if l.strip()]
 rows.sort(key=lambda o: o['timestamp'])
 ts = [dt.datetime.fromtimestamp(o['timestamp'] / 1000, TZ) for o in rows]
