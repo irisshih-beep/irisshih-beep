@@ -14,6 +14,11 @@ while true; do
   fi
   if [ $dirty = 1 ] && [ $(( $(date +%s) - last_change )) -ge $QUIET ]; then
     dirty=0
+    # 常駐用的獨立副本（PENELOPE_CLONE=1）：先丟掉上次的數字、拉最新版再重算，避免蓋掉別處推上來的修改
+    if [ "$PENELOPE_CLONE" = 1 ]; then
+      git checkout -q -- index.html README.md && git pull -q --ff-only origin main || log "拉最新版失敗"
+      python3 update_stats.py > /dev/null 2>&1
+    fi
     tmp=$(mktemp -d)
     git show HEAD:index.html > $tmp/index.html && git show HEAD:README.md > $tmp/README.md
     python3 update_stats.py $tmp > /dev/null 2>&1
