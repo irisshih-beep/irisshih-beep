@@ -456,7 +456,7 @@ kbd{display:inline-block;min-width:28px;padding:2px 8px;border-radius:6px;border
   <div class="wrap">
     <div class="rv">
       <span class="eyebrow">Pain points × Solutions</span>
-      <h2>現有產品的 <span class="grad-text">33 個痛點</span>，和我的解法</h2>
+      <h2>現有產品的 <span class="grad-text">34 個痛點</span>，和我的解法</h2>
       <p class="lede">大多是實際走流程、做易用性測試、對照正式站時找到的；標「專案人員端」「醫護端」的，和一部分長輩視角的痛點，是依回饋和走查推論，還沒實際訪談驗證。點「看解法」翻面，或請 Penelope 念給你聽。產品名稱已經去識別化。</p>
     </div>
     <div class="pains" id="painGrid"></div>
@@ -834,6 +834,7 @@ const PAINS=[
  {product:'病友贈藥服務',pain:'外籍看護看不懂文字說明，替長輩上傳常傳錯',why:'很多長輩是看護在操作，但操作說明只有中文字，傳錯一份就要補件。',fix:'把操作影片放在列表裡，每支都標明是哪個流程、哪個系統，並附上字幕。',res:'看護照著影片做，文件一次送對。',talk:'很多長輩是外籍看護幫忙上傳文件的，可是說明只有中文字，看不懂就容易傳錯，又要補件。我會準備操作影片，標清楚是哪個流程，再加上字幕，照著做就能一次送對。'},
  {product:'病友贈藥服務・醫護端',pain:'個管師代病人送件後，病人回家又自己送一次',why:'病人沒收到任何通知，不知道個管師已經幫他送了，結果重複送件，案件還要人工合併。',fix:'個管師代送後給回執，同時推播病人「個管師已幫您送出」，附上申請編號和預計通知日。',res:'病人不會重複送件，專案人員也少合併一件。',talk:'門診時個管師幫病人送出申請，可是病人沒收到任何通知，回家又自己送一次。我會在代送之後給一張回執，同時推播給病人，告訴他個管師已經幫您送出了。'},
  {product:'病友贈藥服務・醫護端',pain:'個管師看不到病人收到的補件原因',why:'病人回診時拿手機問，個管師答不出來，病人只好再打給專案客服。',fix:'個管師的病人列表顯示和病人同一張「最新一筆」：狀態、補件原因、下一步和預計日期。',res:'病人在門診就問得到答案，大家說的也是同一句話。',talk:'病人回診時拿手機問個管師，我哪裡要補件？個管師卻看不到病人收到的原因，只好請他再打電話問專案。我會讓個管師看到和病人一樣的那張最新一筆，原因、下一步、日期都在上面。'},
+ {product:'病友贈藥服務・專案人員端',pain:'長輩領完藥忘了按「確認已領取」，還要打電話確認',why:'領藥的狀態要靠長輩自己回來按，很多人拿到藥就忘了，專案人員只好一通一通打電話問。',fix:'改由專案人員在審查後台標記「已到藥局」和「已領取」，標記後自動推播給長輩；藥局掃描憑證留到之後再當輔助。',res:'長輩準時知道可以去領，領完也不用自己按確認，不會再被電話追。',talk:'長輩拿到藥就開開心心回家了，常常忘記回來按確認已領取，專案人員只好一通一通打電話問。我會改成專案人員在後台標記已到藥局和已領取，標記完自動推播給長輩，長輩什麼都不用多按。'},
 ];
 function painLine(p){return `${p.product}有個痛點：${p.pain}。${p.why}\n我的解法：${p.fix}`;}
 function painTalk(p){return p.talk||painLine(p);}
@@ -970,7 +971,7 @@ const Penelope=(()=>{
  setTimeout(()=>say(visits>1?`${hi}，又見面了！這是你第 ${visits} 次來。要不要聽一個產品痛點？`:`${hi}！我是 Penelope，Iris 的設計師貓分身。你可以問我問題，我也會跟你聊聊現在產品裡的痛點，還有我會怎麼改。`,{mode:'greet',chips:'greet'}),1200);
 
  /* 捲到區塊時說一句（每區一次） */
- const lines={data:'97 天、3,777 次對話，光是 Figma 就提了 760 次。',story:'往下捲，故事會往旁邊跑喔。',how:'這 6 個習慣，每一個都是 Iris 自己說過的話。',pains:'這區是我最想給你看的：33 個產品痛點，其中 6 個是專案人員、2 個是醫護人員那一邊的。點「看解法」，卡片會翻過來。',words:'猜猜 Iris 最常說哪個詞？答案就在下面。',chat:'有什麼想問的，打在下面就好，我會回你。'};
+ const lines={data:'97 天、3,777 次對話，光是 Figma 就提了 760 次。',story:'往下捲，故事會往旁邊跑喔。',how:'這 6 個習慣，每一個都是 Iris 自己說過的話。',pains:'這區是我最想給你看的：34 個產品痛點，其中 7 個是專案人員、2 個是醫護人員那一邊的。點「看解法」，卡片會翻過來。',words:'猜猜 Iris 最常說哪個詞？答案就在下面。',chat:'有什麼想問的，打在下面就好，我會回你。'};
  const said=new Set();const so=new IntersectionObserver(es=>es.forEach(e=>{const id=e.target.id;if(e.isIntersecting&&!said.has(id)){said.add(id);setTimeout(()=>say(lines[id],{mode:'auto',chips:id==='pains'?'pain':null}),500);}}),{threshold:.35});
  Object.keys(lines).forEach(id=>{const el=document.getElementById(id);if(el)so.observe(el);});
 
