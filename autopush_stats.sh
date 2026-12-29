@@ -1,6 +1,7 @@
 #!/bin/zsh
 # Iris 每打一則指令就重算網站數字；停下來 60 秒沒有新指令，就 commit 並 push，讓正式網站跟上。
 # 只有在 index.html／README.md 的修改「全部都是數字更新」時才會推；有別的未提交修改就跳過，不會把半成品推上去。
+export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
 cd "${0:A:h}" || exit 1
 H=~/.claude/history.jsonl
 QUIET=60
