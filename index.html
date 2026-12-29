@@ -656,7 +656,7 @@ function ask(t){if(busy)return;add(t,'me');const typing=document.createElement('
    if(d){put('\n（'+fail(e).replace(/。$/,'')+'，這段沒說完，可以再問一次。）');return;} /* 已經說了一半：保留，標示中斷 */
    typing.remove();const [a,sp]=local();show(fail(e)+'\n先用我事先整理的回答：\n'+a,sp);})
   .finally(()=>{clearTimeout(timer);if(d)d.removeAttribute('aria-busy');lock(false);q.focus({preventScroll:true});});}
-['你是做什麼的？','說一個產品痛點','你怎麼看無障礙？','為什麼一直提長輩？','你的口頭禪是什麼？','你都幾點下班？','跟 PM 意見不同怎麼辦？',...(CHAT_API?['「系統錯誤，請稍後再試」要怎麼改？','註冊流程很多人中途放棄怎麼辦？','功能太多，要怎麼排優先順序？']:[])].forEach(s=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=s;b.onclick=()=>ask(s);chips.appendChild(b);});
+['你是做什麼的？','說一個產品痛點','你怎麼看無障礙？','為什麼一直提長輩？','你的口頭禪是什麼？','你都幾點下班？','跟 PM 意見不同怎麼辦？',...(CHAT_API?['「系統錯誤，請稍後再試」要怎麼改？','給我三個提高註冊完成率的點子','#767676 配白色字，對比夠嗎？','功能太多，要怎麼排優先順序？']:[])].forEach(s=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=s;b.onclick=()=>ask(s);chips.appendChild(b);});
 form.addEventListener('submit',e=>{e.preventDefault();const v=q.value.trim();if(!v)return;q.value='';ask(v);});
 add(CHAT_API?'嗨，我是 Iris 的 AI 分身 Penelope。產品和 UI/UX 的問題都可以問我，也可以描述你的畫面或流程，我用 Iris 的角度給建議。我是 AI，回答可能有誤，本人說的才算數。':'嗨，我是 Iris 的分身 Penelope。想知道我怎麼做設計、在意什麼，或想聽產品痛點，都可以問我。','bot');
 const note=document.querySelector('#chat .note');

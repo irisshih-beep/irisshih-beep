@@ -287,7 +287,7 @@ function ask(t){
   .catch(e=>{hist.pop();if(d){put('\n（'+why(e).replace(/。$/,'')+'，這段沒說完，可以再問一次。）');return;}typing.textContent=why(e)+'等一下再試，或回首頁看事先整理好的回答。';})
   .finally(()=>{clearTimeout(timer);if(d)d.removeAttribute('aria-busy');lock(false);showMk();window.dispatchEvent(new Event('penelope-idle'));q.focus({preventScroll:true});});
 }
-['你是誰？','註冊流程很多人中途放棄怎麼辦？','錯誤訊息要怎麼寫？','功能太多，要怎麼排優先順序？'].forEach(s=>{const b=document.createElement('button');b.type='button';b.className='q';b.textContent=s;b.onclick=()=>ask(s);chips.appendChild(b);});
+['你是誰？','給我三個提高註冊完成率的點子','錯誤訊息要怎麼寫？','按鈕 40 × 40 px 夠大嗎？'].forEach(s=>{const b=document.createElement('button');b.type='button';b.className='q';b.textContent=s;b.onclick=()=>ask(s);chips.appendChild(b);});
 add('歡迎來到 Iris 的辦公室！我是 Penelope，她的設計師貓分身。產品和 UI/UX 的問題都可以問我，也可以描述你遇到的畫面或流程。','bot');
 form.addEventListener('submit',e=>{e.preventDefault();const v=q.value.trim();if(!v)return;q.value='';ask(v);});
 openBtn.onclick=open;document.getElementById('chatX').onclick=close;

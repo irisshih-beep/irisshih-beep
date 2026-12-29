@@ -2,6 +2,26 @@
 import { SYSTEM } from "./persona.js";
 import { tradStream, toTrad } from "./s2t.js";
 import { topicOf, TOPICS, OTHER, NPC_LIST } from "./topics.js";
+import { pickMethods, isIdeaRequest } from "./ux_methods.js";
+import { runTools } from "./tools.js";
+
+// 依這一題補上的系統指示：相關的 UX 方法、計算工具的結果、要點子時的回答方式
+const IDEA_NOTE = `# 這一題訪客想要點子
+給三個不同層次的點子：一個馬上能做的小改動、一個要多花點力氣的、一個比較大膽的。每個點子一句說做法、一句說怎麼驗證有沒有用（例如看哪個數字、找幾個人測）。
+這些是你（分身）依 Iris 的原則想的點子，不是 Iris 做過的事，開頭用「我（分身）想到三個點子」之類的說法帶出來。這題可以到 250 字以內，還是不要用 Markdown 和條列符號，用「第一、第二、第三」串起來。`;
+function extraSystem(messages) {
+  const last = messages[messages.length - 1].content;
+  const prev = messages.filter((m) => m.role === "user").slice(-2).map((m) => m.content).join(" ");
+  const parts = [];
+  const tools = runTools(last);
+  if (tools.length) parts.push("# 工具結果（程式算好的，數字直接用，不要自己重算）\n" + tools.map((x) => "- " + x).join("\n"));
+  const methods = pickMethods(last, 3);
+  const ms = methods.length ? methods : pickMethods(prev, 2);
+  if (ms.length) parts.push("# 這題可能用得到的 UX 方法（對題才用，用一兩個就好，說出方法名稱和怎麼套用）\n" +
+    ms.map((m) => `- ${m.name}：${m.tip}${m.angle ? " " + m.angle : ""}`).join("\n"));
+  if (isIdeaRequest(last)) parts.push(IDEA_NOTE);
+  return parts.length ? "\n\n" + parts.join("\n\n") : "";
+}
 
 const MAX_TURNS = 12;      // 只帶最近 12 則對話
 const MAX_CHARS = 500;     // 每則訊息最多 500 字
@@ -42,9 +62,9 @@ async function chat(req, env, h, ctx) {
   let upstream;
   try {
     upstream = await env.AI.run(env.AI_MODEL, {
-      messages: [{ role: "system", content: SYSTEM }, ...messages],
+      messages: [{ role: "system", content: SYSTEM + extraSystem(messages) }, ...messages],
       stream: true,
-      max_tokens: 600,
+      max_tokens: 700,
       chat_template_kwargs: { enable_thinking: false }, // 聊天不需要長考，回得快比較重要
     });
   } catch (e) {
