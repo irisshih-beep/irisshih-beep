@@ -1,15 +1,15 @@
 #!/bin/zsh
-# Iris 每打一則指令就重算網站數字；停下來 60 秒沒有新指令，就 commit 並 push，讓正式網站跟上。
+# Iris 每打一則指令就重算網站數字（輸入紀錄加上還沒寫進去的對話紀錄）；停下來 60 秒沒有新指令，就 commit 並 push，讓正式網站跟上。
 # 只有在 index.html／README.md 的修改「全部都是數字更新」時才會推；有別的未提交修改就跳過，不會把半成品推上去。
 export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
 cd "${0:A:h}" || exit 1
 H=~/.claude/history.jsonl
 QUIET=60
-prev=$(wc -l < $H); dirty=0; last_change=0
+prev=$(python3 update_stats.py --count); dirty=0; last_change=0
 [ "$PENELOPE_CLONE" = 1 ] && dirty=1  # 常駐副本一啟動就先同步一次
 log(){ echo "$(date '+%m/%d %H:%M:%S') $*"; }
 while true; do
-  n=$(wc -l < $H)
+  n=$(python3 update_stats.py --count 2>/dev/null || echo $prev)
   if [ "$n" != "$prev" ]; then
     prev=$n; last_change=$(date +%s); dirty=1
     log "$(python3 update_stats.py 2>&1)"
