@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="penelope-api" content="https://penelope.penelope-worker.workers.dev">
+<script src="attach.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Iris 的辦公室｜Iris 的分身</title>
 <meta name="description" content="走進 Iris 的 3D 辦公室，點設計師貓 Penelope 問產品和 UI/UX 的問題。">
@@ -234,7 +235,7 @@ h1 span{background:linear-gradient(100deg,var(--teal),#8FE3D9 40%,var(--pink));-
     <input id="q" maxlength="300" placeholder="例如：表單要怎麼設計長輩才不會放棄？">
     <button class="send" type="submit">送出</button>
   </form>
-  <p class="note">由 AI 模型（Cloudflare Workers AI）即時回答。網站只統計問題屬於哪個主題，不保存你輸入的內容；請不要輸入個人資料。</p>
+  <p class="note">由 AI 模型（Cloudflare Workers AI）即時回答。網站只統計問題屬於哪個主題，不保存你輸入的內容和附上的檔案；請不要輸入或上傳個人資料。</p>
 </aside>
 
 <div id="doc" role="dialog" aria-modal="true" aria-labelledby="docT" hidden>
@@ -260,12 +261,13 @@ h1 span{background:linear-gradient(100deg,var(--teal),#8FE3D9 40%,var(--pink));-
 const API=(document.querySelector('meta[name="penelope-api"]')||{}).content||'';
 const chat=document.getElementById('chat'),log=document.getElementById('log'),chips=document.getElementById('chips'),form=document.getElementById('form'),q=document.getElementById('q'),openBtn=document.getElementById('openChat');
 const hist=[];let busy=false;
+const ATT=API&&window.PenelopeAttach?PenelopeAttach.setup({form,input:q,api:API}):null;
 function add(t,who){const d=document.createElement('div');d.className='msg '+who;d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight;return d;}
-function lock(on){busy=on;form.querySelector('button').disabled=on;document.querySelectorAll('.q').forEach(b=>b.disabled=on);}
+function lock(on){busy=on;form.querySelector('button[type=submit]').disabled=on;ATT&&ATT.lock(on);document.querySelectorAll('.q').forEach(b=>b.disabled=on);}
 function open(){chat.classList.remove('closed');chat.removeAttribute('inert');chat.setAttribute('aria-hidden','false');openBtn.hidden=true;setTimeout(()=>q.focus({preventScroll:true}),50);window.dispatchEvent(new Event('chat-open'));}
 function close(){chat.classList.add('closed');chat.setAttribute('inert','');chat.setAttribute('aria-hidden','true');openBtn.hidden=false;openBtn.focus({preventScroll:true});window.dispatchEvent(new Event('chat-close'));}
 function ask(t){
- open();if(busy||!t)return;add(t,'me');
+ open();if(busy||!t||(ATT&&ATT.busy()))return;const me=add(t,'me');if(API&&ATT)ATT.tag(me);
  const typing=add('','bot');typing.innerHTML='<span class="dots" aria-label="輸入中"><i></i><i></i><i></i></span>';
  if(!API){typing.textContent='分身的 AI 還沒接上，可以回首頁的聊天區看事先整理好的回答。';return;}
  lock(true);hist.push({role:'user',content:t});
@@ -274,7 +276,7 @@ function ask(t){
  const put=s=>{if(!d){typing.remove();d=add('','bot');d.setAttribute('aria-busy','true');}out+=s;d.textContent=out;log.scrollTop=log.scrollHeight;};
  const why=e=>e&&/[\u4e00-\u9fff]/.test(e.message)?e.message:'分身暫時連不上。';
  window.dispatchEvent(new Event('penelope-think'));
- fetch(API+'/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:hist.slice(-12)}),signal:ctl.signal})
+ fetch(API+'/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:hist.slice(-12),attachment:ATT&&ATT.get()}),signal:ctl.signal})
   .then(async r=>{
    if(!r.ok||!(r.headers.get('Content-Type')||'').includes('event-stream')){const j=await r.json().catch(()=>({}));throw new Error(j.error||'');}
    const rd=r.body.getReader(),dec=new TextDecoder();let buf='',done=false,refusal=null;
@@ -288,7 +290,7 @@ function ask(t){
   .finally(()=>{clearTimeout(timer);if(d)d.removeAttribute('aria-busy');lock(false);showMk();window.dispatchEvent(new Event('penelope-idle'));q.focus({preventScroll:true});});
 }
 ['你是誰？','給我三個提高註冊完成率的點子','錯誤訊息要怎麼寫？','按鈕 40 × 40 px 夠大嗎？'].forEach(s=>{const b=document.createElement('button');b.type='button';b.className='q';b.textContent=s;b.onclick=()=>ask(s);chips.appendChild(b);});
-add('歡迎來到 Iris 的辦公室！我是 Penelope，她的設計師貓分身。產品和 UI/UX 的問題都可以問我，也可以描述你遇到的畫面或流程。','bot');
+add('歡迎來到 Iris 的辦公室！我是 Penelope，她的設計師貓分身。產品和 UI/UX 的問題都可以問我，也可以描述你遇到的畫面或流程，或按 📎 附上截圖和文件。','bot');
 form.addEventListener('submit',e=>{e.preventDefault();const v=q.value.trim();if(!v)return;q.value='';ask(v);});
 openBtn.onclick=open;document.getElementById('chatX').onclick=close;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!chat.classList.contains('closed'))close();});

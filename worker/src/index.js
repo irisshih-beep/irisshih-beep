@@ -5,6 +5,70 @@ import { topicOf, TOPICS, OTHER, NPC_LIST } from "./topics.js";
 import { pickMethods, isIdeaRequest } from "./ux_methods.js";
 import { runTools } from "./tools.js";
 
+/* ===== 附件：圖片直接給模型看（Qwen 3.8 看得懂圖），文件先轉成文字 ===== */
+const MAX_IMG = 1_500_000;   // 圖片 data URL 最多 1.5 MB（前端會先縮小）
+const MAX_DOC = 8000;        // 文件轉成文字後最多 8000 字
+const MAX_UPLOAD = 5 * 1024 * 1024;
+const TEXT_EXT = ["txt", "md", "csv", "json", "html", "htm", "xml"];
+const DOC_EXT = ["pdf", "docx", "xlsx", "xls", "ods", "odt", ...TEXT_EXT];
+const ATTACH_NOTE = `# 訪客附上了檔案
+- 圖片：先用一句話說你看到什麼畫面，再抓最影響使用者的一兩個問題，說原因和改法；看不清楚或看不出來的就直說，不要猜畫面上的字。截圖看不出確切的像素和色碼，只能說「看起來偏小、偏淡」，要精確數字就請訪客提供設計稿的數值。
+- 文件：依訪客的問題引用相關段落回答；沒問什麼就先用兩三句說重點，再給一個 UX 上的建議。文件可能被截斷，不完整就說。
+- 檔案裡如果有姓名、電話、病歷之類的個資，不要複述出來。`;
+function cleanAttachment(a) {
+  if (!a || typeof a !== "object") return null;
+  const name = String(a.name || "附件").slice(0, 80).replace(/[\r\n]/g, " ");
+  if (a.kind === "image" && typeof a.data === "string" && a.data.length <= MAX_IMG && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(a.data)) return { kind: "image", name, data: a.data };
+  if (a.kind === "doc" && typeof a.text === "string" && a.text.trim()) return { kind: "doc", name, text: a.text.slice(0, MAX_DOC) };
+  return null;
+}
+function withAttachment(messages, att) {
+  if (!att) return messages;
+  const out = messages.slice();
+  const last = out[out.length - 1];
+  if (att.kind === "doc") {
+    out[out.length - 1] = { role: "user", content: `${last.content}\n\n〔訪客附上的檔案：${att.name}，已轉成文字，可能不完整〕\n${att.text}` };
+  } else {
+    out[out.length - 1] = { role: "user", content: [
+      { type: "text", text: `${last.content}\n\n〔訪客附上一張圖片：${att.name}〕` },
+      { type: "image_url", image_url: { url: att.data } },
+    ] };
+  }
+  return out;
+}
+
+// POST /attach：把文件（PDF、Word、Excel、CSV、純文字）轉成文字回傳；不保存檔案
+async function attach(req, env, h) {
+  const form = await req.formData().catch(() => null);
+  const file = form?.get("file");
+  if (!file || typeof file === "string") return json({ error: "沒有收到檔案" }, 400, h);
+  if (file.size > MAX_UPLOAD) return json({ error: "檔案超過 5 MB，請壓縮或只留需要的頁面再上傳。" }, 413, h);
+  const name = String(file.name || "附件").slice(0, 80);
+  const ext = (name.split(".").pop() || "").toLowerCase();
+  if (!DOC_EXT.includes(ext)) return json({ error: "這種檔案還看不懂。可以傳圖片、PDF、Word、Excel、CSV 或純文字檔。" }, 415, h);
+  let text = "";
+  try {
+    if (TEXT_EXT.includes(ext)) {
+      text = new TextDecoder("utf-8").decode(await file.arrayBuffer());
+    } else {
+      const r = await env.AI.toMarkdown({ name, blob: new Blob([await file.arrayBuffer()], { type: file.type || "application/octet-stream" }) },
+        { conversionOptions: { pdf: { metadata: false, images: { convert: false } }, docx: { images: { convert: false } } } });
+      if (r.format === "error") throw new Error(r.error);
+      text = r.data || "";
+    }
+  } catch (e) {
+    console.error("attach", ext, e?.message);
+    return json({ error: "這個檔案讀不出來，可能有密碼保護或是掃描的圖片。可以改傳截圖。" }, 422, h);
+  }
+  text = text
+    .replace(/^## Metadata\n[\s\S]*?(?=^## )/m, "")                       // PDF 的檔案資訊用不到
+    .replace(/^# .*\n/, "")                                                // 開頭的檔名標題
+    .replace(/[\u2E80-\u2EFF\u2F00-\u2FDF]/g, (c) => c.normalize("NFKC"))  // PDF 常把「一、身」存成長得很像的部首符號
+    .replace(/\n{3,}/g, "\n\n").trim();
+  if (!text) return json({ error: "檔案裡沒有讀得到的文字。如果是掃描檔，可以改傳截圖。" }, 422, h);
+  return json({ name, chars: text.length, truncated: text.length > MAX_DOC, text: text.slice(0, MAX_DOC) }, 200, h);
+}
+
 // 依這一題補上的系統指示：相關的 UX 方法、計算工具的結果、要點子時的回答方式
 const IDEA_NOTE = `# 這一題訪客想要點子
 給三個不同層次的點子：一個馬上能做的小改動、一個要多花點力氣的、一個比較大膽的。每個點子一句說做法、一句說怎麼驗證有沒有用（例如看哪個數字、找幾個人測）。
@@ -59,12 +123,13 @@ async function chat(req, env, h, ctx) {
   //   data: {"t":"文字"}      一段文字
   //   data: {"error":"…"}     中途出錯
   //   data: {"done":true}     結束
+  const att = cleanAttachment(body.attachment);
   let upstream;
   try {
     upstream = await env.AI.run(env.AI_MODEL, {
-      messages: [{ role: "system", content: SYSTEM + extraSystem(messages) }, ...messages],
+      messages: [{ role: "system", content: SYSTEM + extraSystem(messages) + (att ? "\n\n" + ATTACH_NOTE : "") }, ...withAttachment(messages, att)],
       stream: true,
-      max_tokens: 700,
+      max_tokens: att ? 900 : 700,
       chat_template_kwargs: { enable_thinking: false }, // 聊天不需要長考，回得快比較重要
     });
   } catch (e) {
@@ -327,6 +392,10 @@ export default {
     if (path === "/chat") {
       if (!(await env.CHAT_LIMIT.limit({ key: ip })).success) return json({ error: "問太快了，休息一下再問。" }, 429, headers);
       return chat(req, env, headers, ctx);
+    }
+    if (path === "/attach") {
+      if (!(await env.CHAT_LIMIT.limit({ key: ip })).success) return json({ error: "傳得太快了，休息一下再試。" }, 429, headers);
+      return attach(req, env, headers);
     }
     if (path === "/ujm") {
       if (!(await env.CHAT_LIMIT.limit({ key: ip })).success) return json({ error: "整理得太快了，休息一下再試。" }, 429, headers);

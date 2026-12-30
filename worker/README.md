@@ -30,6 +30,16 @@
   結果以「工具結果」交給模型，避免模型自己心算出錯。
 - **點子模式**：問題裡有「點子、想法、發想、怎麼改善、有什麼辦法」等字時，Penelope 會給三個層次的點子（馬上能做、多花點力氣、比較大膽），每個附驗證方法，並說明是分身想的、不是 Iris 做過的。
 
+## 附件：圖片和文件（`POST /attach`、`/chat` 的 `attachment`）
+
+- 聊天框的 📎（`attach.js`，首頁和辦公室共用）可以附一個檔案，之後的提問都會附上，按 × 拿掉。網站不保存檔案。
+- **圖片**（JPG、PNG、WebP、GIF）：瀏覽器先縮到長邊 1280 像素、轉成 JPEG，用 `attachment: {kind:"image", name, data}` 跟著 `/chat` 送出，直接給 Qwen 3.8 看（它看得懂圖）。上限 1.5 MB。
+- **文件**（PDF、Word、Excel、ODS／ODT、CSV、TXT、Markdown、JSON、HTML）：先 `POST /attach`（multipart，欄位 `file`，5 MB 以內），
+  後端用 Workers AI 的 `toMarkdown` 轉成文字（純文字檔直接讀），去掉 PDF 的檔案資訊、把部首符號換回一般中文字，回 `{name, chars, truncated, text}`（最多 8000 字）；
+  前端再用 `attachment: {kind:"doc", name, text}` 跟著 `/chat` 送出。
+- 有附件時系統指示會加上看圖、讀文件的規則：先說看到什麼，再抓最影響使用者的問題；截圖看不出確切的像素和色碼；不複述檔案裡的個資。
+- `/attach` 和 `/chat` 共用每分鐘次數限制。掃描的 PDF 沒有文字，會請訪客改傳截圖。
+
 ## 提問主題統計（`GET /stats`）
 
 每一題只記「屬於哪個主題」和時間，**不保存問題內容**。主題由 `src/topics.js` 用關鍵字判斷，沒對到就算「其他」。
