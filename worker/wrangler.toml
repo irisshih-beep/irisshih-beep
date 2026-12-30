@@ -9,7 +9,7 @@ ALLOWED_ORIGINS = "https://irisshih-beep.github.io,http://127.0.0.1:8765"
 AZURE_REGION = "eastasia"
 AZURE_VOICE = "zh-TW-HsiaoChenNeural"
 # 聊天用的模型（Cloudflare Workers AI），換模型改這裡就好
-AI_MODEL = "@cf/qwen/qwen3.8-27b"
+AI_MODEL = "@cf/google/gemma-4-26b-a4b-it"
 
 [ai]
 binding = "AI"

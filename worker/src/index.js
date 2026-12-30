@@ -5,7 +5,7 @@ import { topicOf, TOPICS, OTHER, NPC_LIST } from "./topics.js";
 import { pickMethods, isIdeaRequest } from "./ux_methods.js";
 import { runTools } from "./tools.js";
 
-/* ===== 附件：圖片直接給模型看（Qwen 3.8 看得懂圖），文件先轉成文字 ===== */
+/* ===== 附件：圖片直接給模型看（模型看得懂圖），文件先轉成文字 ===== */
 const MAX_IMG = 1_500_000;   // 圖片 data URL 最多 1.5 MB（前端會先縮小）
 const MAX_DOC = 8000;        // 文件轉成文字後最多 8000 字
 const MAX_UPLOAD = 5 * 1024 * 1024;

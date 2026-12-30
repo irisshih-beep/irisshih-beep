@@ -3,8 +3,10 @@
 用 Cloudflare Workers AI 聊天（`/chat`），轉接 Azure 台灣中文語音（`/tts`）。
 
 - 網址：https://penelope.penelope-worker.workers.dev
-- 模型：`@cf/qwen/qwen3.8-27b`（寫在 `wrangler.toml` 的 `AI_MODEL`，換模型改這裡再部署）。
-  2026-12-28 比較過 Qwen 3.8、DeepSeek V4.1 Flash、gpt-oss-120b、Gemma 4，Qwen 的繁體中文和台灣用語最穩、也最快。
+- 模型：`@cf/google/gemma-4-26b-a4b-it`（寫在 `wrangler.toml` 的 `AI_MODEL`，換模型改這裡再部署）。
+  2026-12-28 比較過 Qwen 3.8、DeepSeek V4.1 Flash、gpt-oss-120b、Gemma 4，Qwen 的繁體中文和台灣用語最穩、也最快；
+  但 Qwen 3.8 27B 每題約用 500 單位，免費方案每天 10,000 單位大約 20 題就用完（12-30 上午用完），所以 12-30 改用 Gemma 4 26B（MoE，每次約動用 4B 參數），每題約 100 單位、一樣看得懂圖。回答一律再經 `tradStream` 轉成繁體。
+  免費額度台灣時間每天早上 8 點重置；用完時前端會顯示「今天問的人太多了，明天再來聊」。
 
 前端在 `index.html` 的 `<meta name="penelope-api">` 填上這個 Worker 的網址後才會啟用；留白就用事先寫好的回答。
 
@@ -33,7 +35,7 @@
 ## 附件：圖片和文件（`POST /attach`、`/chat` 的 `attachment`）
 
 - 聊天框的 📎（`attach.js`，首頁和辦公室共用）可以附一個檔案，之後的提問都會附上，按 × 拿掉。網站不保存檔案。
-- **圖片**（JPG、PNG、WebP、GIF）：瀏覽器先縮到長邊 1280 像素、轉成 JPEG，用 `attachment: {kind:"image", name, data}` 跟著 `/chat` 送出，直接給 Qwen 3.8 看（它看得懂圖）。上限 1.5 MB。
+- **圖片**（JPG、PNG、WebP、GIF）：瀏覽器先縮到長邊 1280 像素、轉成 JPEG，用 `attachment: {kind:"image", name, data}` 跟著 `/chat` 送出，直接給模型看（它看得懂圖）。上限 1.5 MB。
 - **文件**（PDF、Word、Excel、ODS／ODT、CSV、TXT、Markdown、JSON、HTML）：先 `POST /attach`（multipart，欄位 `file`，5 MB 以內），
   後端用 Workers AI 的 `toMarkdown` 轉成文字（純文字檔直接讀），去掉 PDF 的檔案資訊、把部首符號換回一般中文字，回 `{name, chars, truncated, text}`（最多 8000 字）；
   前端再用 `attachment: {kind:"doc", name, text}` 跟著 `/chat` 送出。
