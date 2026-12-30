@@ -82,7 +82,7 @@ hours = collections.Counter(t.hour for t in ts)
 last = max(t.date() for t in ts)
 span = (last - FIRST).days
 work_days = len(daily)
-top_day, top_n = max(daily.items(), key=lambda kv: (kv[1], kv[0]))
+top_day, top_n = min(daily.items(), key=lambda kv: (-kv[1], kv[0]))  # 打平時保留比較早的那天：要超過才算破紀錄
 top_m, top_d = int(top_day[5:7]), int(top_day[8:10])
 night = sum(n for h, n in hours.items() if h >= 18 or h < 8)
 pct = f'{(total - night) / total * 100:.1f}'
