@@ -10,6 +10,10 @@ AZURE_REGION = "eastasia"
 AZURE_VOICE = "zh-TW-HsiaoChenNeural"
 # 聊天用的模型（Cloudflare Workers AI），換模型改這裡就好
 AI_MODEL = "@cf/google/gemma-4-26b-a4b-it"
+# 影子環境：候選模型在背景陪跑、訪客看不到，比較結果看 GET /shadow（說明在 README）
+# 留空＝關閉。每抽一題就多用一次模型，會吃每天的免費額度
+SHADOW_MODEL = ""
+SHADOW_RATE = "0.2"
 
 [ai]
 binding = "AI"

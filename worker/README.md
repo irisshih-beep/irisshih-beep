@@ -64,6 +64,33 @@
 - 對話裡沒有產品情境時回 422 和一句提示；和 `/chat` 共用每分鐘次數限制。不串流、不統計、不保存。
 - 辦公室的聊天面板在 Penelope 回答過後會出現「把對話整理成旅程圖＋User Story」，可以下載 Markdown、User Story CSV（欄位 Summary／Description／Priority／Labels，可匯入 Jira 或 Excel），或列印／存成 PDF（A4 橫式）。
 
+## 影子環境：換模型前先陪跑（`SHADOW_MODEL`、`GET /shadow`）
+
+想換成新的模型時，不要直接改 `AI_MODEL`，先讓它在影子環境陪跑幾天：
+
+- 正式模型照常回答訪客。抽中的題目（`SHADOW_RATE`，預設 0.2＝五題抽一題）會在背景同時交給候選模型（`SHADOW_MODEL`）回答一次。
+- 候選模型的回答**不會送給訪客，也不保存**；只把比較數字寫進 D1 的 `shadow_runs`（主題、時間、兩邊的花費時間、長度、相似度、有沒有混簡體字、有沒有把思考過程講出來、有沒有答成英文、候選模型有沒有失敗）。和主題統計一樣不存問題和回答內容，只留最近 2000 筆。
+- 附件題不陪跑；候選模型出錯、超時（45 秒）、額度用完，都只記一筆錯誤，不影響訪客。
+- **額度**：每抽一題就多用一次模型。免費額度每天 10,000 neurons、早上 8 點重置；額度緊就把 `SHADOW_RATE` 調低，看完就把 `SHADOW_MODEL` 清空。
+
+開始陪跑：
+
+```sh
+# 1. wrangler.toml 填候選模型，例如 SHADOW_MODEL = "@cf/…"（要先確認它在清單上：npx wrangler ai models list --json）
+# 2. 第一次用要建資料表
+npx wrangler d1 migrations apply penelope-stats --remote
+# 3. 部署
+npm run deploy
+```
+
+看結果：`GET /shadow`（最近 7 天，`?days=30` 看更久），依候選模型分組，`verdict` 會用白話列出擋上線的問題：
+樣本不到 30 題、候選模型失敗超過 5%、把思考過程講出來、答成英文的比正式模型多、平均慢 1.5 倍以上、兩邊回答相似度低於 0.15（要抽題人工看）。
+都沒有問題時，自己再問幾題確認，就把 `AI_MODEL` 換成候選模型、`SHADOW_MODEL` 清空，再部署一次。
+
+```sh
+curl -s https://penelope.penelope-worker.workers.dev/shadow -H "Origin: https://irisshih-beep.github.io"
+```
+
 ## 部署
 
 ```sh

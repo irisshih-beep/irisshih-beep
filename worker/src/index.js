@@ -4,6 +4,7 @@ import { tradStream, toTrad } from "./s2t.js";
 import { topicOf, TOPICS, OTHER, NPC_LIST } from "./topics.js";
 import { pickMethods, isIdeaRequest } from "./ux_methods.js";
 import { runTools } from "./tools.js";
+import { shadowOn, primaryRecorder, runShadow, shadowReport } from "./shadow.js";
 
 /* ===== 附件：圖片直接給模型看（模型看得懂圖），文件先轉成文字 ===== */
 const MAX_IMG = 1_500_000;   // 圖片 data URL 最多 1.5 MB（前端會先縮小）
@@ -124,14 +125,15 @@ async function chat(req, env, h, ctx) {
   //   data: {"error":"…"}     中途出錯
   //   data: {"done":true}     結束
   const att = cleanAttachment(body.attachment);
+  const input = {
+    messages: [{ role: "system", content: SYSTEM + extraSystem(messages) + (att ? "\n\n" + ATTACH_NOTE : "") }, ...withAttachment(messages, att)],
+    max_tokens: att ? 900 : 700,
+    chat_template_kwargs: { enable_thinking: false }, // 聊天不需要長考，回得快比較重要
+  };
+  const rec = primaryRecorder();
   let upstream;
   try {
-    upstream = await env.AI.run(env.AI_MODEL, {
-      messages: [{ role: "system", content: SYSTEM + extraSystem(messages) + (att ? "\n\n" + ATTACH_NOTE : "") }, ...withAttachment(messages, att)],
-      stream: true,
-      max_tokens: att ? 900 : 700,
-      chat_template_kwargs: { enable_thinking: false }, // 聊天不需要長考，回得快比較重要
-    });
+    upstream = await env.AI.run(env.AI_MODEL, { ...input, stream: true });
   } catch (e) {
     console.error("Workers AI", env.AI_MODEL, e?.message);
     const busy = /4006|limit|quota|capacity|429/i.test(e?.message || "");
@@ -141,6 +143,9 @@ async function chat(req, env, h, ctx) {
   // 統計：只記這一題屬於哪個主題，不存問題內容
   const topic = topicOf(messages[messages.length - 1].content);
   ctx.waitUntil(recordTopic(env, topic));
+  // 影子環境：抽中的題目在背景交給候選模型，訪客看不到（src/shadow.js）
+  const shadow = shadowOn(env, Boolean(att));
+  if (shadow) ctx.waitUntil(runShadow(env, { input, topic, primary: rec }));
 
   const { readable, writable } = new TransformStream();
   const w = writable.getWriter();
@@ -170,6 +175,7 @@ async function chat(req, env, h, ctx) {
             // 新模型是 OpenAI 格式（choices[0].delta.content），舊模型是 { response }
             const t = m.choices?.[0]?.delta?.content ?? m.response;
             if (typeof t === "string" && t) {
+              if (shadow) rec.push(t);
               const out = trad.push(t);
               if (out) await send({ t: out });
             }
@@ -178,7 +184,9 @@ async function chat(req, env, h, ctx) {
         const rest = trad.flush();
         if (rest) await send({ t: rest });
         await send({ done: true });
+        rec.finish();
       } catch (e) {
+        rec.finish("stream");
         rd.cancel().catch(() => {}); // 訪客關掉頁面或出錯時，停止生成
         console.error("Workers AI stream", e?.message);
         await send({ error: "分身暫時連不上，等一下再試。" }).catch(() => {});
@@ -387,6 +395,7 @@ export default {
     const path = new URL(req.url).pathname;
     if (req.method === "GET" && path === "/stats") return stats(env, headers, ctx);
     if (req.method === "GET" && path === "/npc") return npc(req, env, headers, ctx);
+    if (req.method === "GET" && path === "/shadow") return shadowReport(req, env, headers, json);
     if (req.method !== "POST") return json({ error: "只接受 POST" }, 405, headers);
     const ip = req.headers.get("CF-Connecting-IP") || "unknown";
     if (path === "/chat") {
