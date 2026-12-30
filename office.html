@@ -614,7 +614,18 @@ function person(me){const g=new THREE.Group(),m=(c)=>mat(c,{roughness:.85});cons
 function route(a,b){const ab=b.clone().sub(a),t=Math.max(0,Math.min(1,CATP.clone().sub(a).dot(ab)/Math.max(ab.lengthSq(),1e-6))),near=a.clone().add(ab.multiplyScalar(t));
  if(near.distanceTo(CATP)>1.3)return [b];const out=near.clone().sub(CATP);if(out.lengthSq()<1e-4)out.set(1,0);return [CATP.clone().add(out.normalize().multiplyScalar(1.9)),b];}
 const pos2=w=>new THREE.Vector2(w.g.position.x,w.g.position.z);
-function goTo(w,p){w.path=route(pos2(w),p);}
+function goTo(w,p){w.path=route(pos2(w),p);w.dest=p.clone();w.stuck=0;}
+/* 隨機路線：終點是可走點附近的隨機位置，有時先繞經另一個點；不選別人正要去或正站著的地方 */
+const SEP=1.05; // 兩個人至少保持的距離
+function jit(v,r){const a=Math.random()*Math.PI*2,d=Math.sqrt(Math.random())*r;return new THREE.Vector2(v.x+Math.cos(a)*d,v.y+Math.sin(a)*d);}
+function taken(w,v,r){return walkers.some(o=>o!==w&&((o.dest&&o.dest.distanceTo(v)<r)||pos2(o).distanceTo(v)<r));}
+function wanderTo(w){const p=pos2(w);
+ let c=SPOTS.filter(s=>s.distanceTo(p)>1.4&&!taken(w,s,1.3));if(!c.length)c=SPOTS.filter(s=>s.distanceTo(p)>1.4);
+ const dest=jit(c[Math.floor(Math.random()*c.length)],.35);
+ const via=Math.random()<.5?SPOTS.filter(s=>s.distanceTo(p)>1.2&&s.distanceTo(dest)>1.2):[];
+ if(via.length){const v=jit(via[Math.floor(Math.random()*via.length)],.4);const r1=route(p,v);w.path=[...r1,...route(v,dest)];}
+ else w.path=route(p,dest);
+ w.dest=dest;w.stuck=0;}
 function say(w,text,cls,sec){w.bub.textContent=text;w.bub.className='bub '+cls;w.bub.hidden=false;w.say=sec;}
 const walkers=[];
 function spawn(me){const w=person(me);const s=SPOTS[Math.floor(Math.random()*SPOTS.length)];w.g.position.set(s.x,0,s.y);walkers.push(w);return w;}
@@ -672,15 +683,39 @@ function updatePeople(dt,t){
   if(w.say>0){w.say-=dt;if(w.say<=0)w.bub.hidden=true;}
   const moving=w.path.length>0&&w.wait<=0;
   if(moving){const tgt=w.path[0],p=pos2(w),d=tgt.clone().sub(p),dist=d.length();
-   if(dist<.05){w.path.shift();if(!w.path.length)arrive(w);}
-   else{const step=Math.min(dist,w.speed*dt);d.normalize();w.g.position.x+=d.x*step;w.g.position.z+=d.y*step;
+   const last=w.path.length===1;
+   if(dist<(last?.05:.3)){w.path.shift();if(!w.path.length)arrive(w);} // 中途的繞路點不用踩準，轉彎比較自然
+   else{d.normalize();const {push,slow}=avoid(w,p,d,last&&dist<.7);
+    const dir=d.clone().add(push);if(dir.lengthSq()<1e-6)dir.copy(d);dir.normalize();
+    const step=Math.min(dist,w.speed*slow*dt);w.g.position.x+=dir.x*step;w.g.position.z+=dir.y*step;
+    /* 被擋住太久就換一條路（要去問問題的人不換目的地，只繼續繞） */
+    w.stuck=step<w.speed*dt*.35?(w.stuck||0)+dt:0;if(w.stuck>2.5){w.stuck=0;if(w.state==='wander')wanderTo(w);else w.path=route(p,w.path[w.path.length-1]);}
+    d.copy(dir);
     const face=Math.atan2(d.x,d.y);let diff=face-w.g.rotation.y;diff=Math.atan2(Math.sin(diff),Math.cos(diff));w.g.rotation.y+=diff*Math.min(1,dt*8);}}
-  else if(w.wait>0){w.wait-=dt;if(w.wait<=0&&!w.path.length&&w.state==='wander')goTo(w,SPOTS[Math.floor(Math.random()*SPOTS.length)]);}
+  else if(w.wait>0){w.wait-=dt;if(w.wait<=0&&!w.path.length&&w.state==='wander')wanderTo(w);}
+  if(!moving&&w.state!=='asking')spread(w,dt); // 站著的時候被擠到，就往旁邊挪一點
   /* 走路擺手擺腳 */
   w.phase+=dt*(moving?9:0);const sw=moving?Math.sin(w.phase)*.6:0;
   w.L.rotation.x=sw;w.R.rotation.x=-sw;w.AL.rotation.x=-sw*.8;w.AR.rotation.x=sw*.8;w.g.position.y=moving?Math.abs(Math.sin(w.phase))*.05:0;
-  if(w.state==='asking'){const d=CATP.clone().sub(pos2(w));w.g.rotation.y=Math.atan2(d.x,d.y);w.AR.rotation.x=-1.9+Math.sin(t*6)*.15;}}}
-function leave(w,ms){setTimeout(()=>{if(w.state!=='asking')return;askBusy.delete(w.ask.spot);w.ask=null;w.state='wander';w.wait=.5;goTo(w,SPOTS[Math.floor(Math.random()*SPOTS.length)]);},ms);}
+  if(w.state==='asking'){const d=CATP.clone().sub(pos2(w));w.g.rotation.y=Math.atan2(d.x,d.y);w.AR.rotation.x=-1.9+Math.sin(t*6)*.15;}}
+ unstick();}
+/* 最後一道保險：任兩個人不會比 HARD 更近；正在問問題的人不動，由另一個人退開 */
+const HARD=.75;
+function unstick(){for(let i=0;i<walkers.length;i++)for(let j=i+1;j<walkers.length;j++){const a=walkers[i],b=walkers[j],pa=a.g.position,pb=b.g.position;
+ let dx=pb.x-pa.x,dz=pb.z-pa.z,r=Math.hypot(dx,dz);if(r>=HARD)continue;if(r<1e-4){dx=Math.random()-.5;dz=Math.random()-.5;r=Math.hypot(dx,dz);}
+ const fa=a.state==='asking'?0:b.state==='asking'?1:.5,fb=1-fa,k=(HARD-r)/r;
+ pa.x-=dx*k*fa;pa.z-=dz*k*fa;pb.x+=dx*k*fb;pb.z+=dz*k*fb;}}
+/* 避開別人：太近就往外推；正前方有人就往右手邊讓，對方站著或迎面而來時放慢 */
+function avoid(w,p,d,arriving){const push=new THREE.Vector2();let slow=1;
+ for(const o of walkers){if(o===w)continue;const q=pos2(o),off=p.clone().sub(q),r=off.length();if(r>2.2||r<1e-4)continue;
+  const ahead=-off.dot(d)/r; // 1＝對方在正前方
+  if(r<SEP)push.add(off.clone().normalize().multiplyScalar((SEP-r)/SEP*(arriving?.6:2.2)));
+  if(ahead>.4&&r<2.2){const side=new THREE.Vector2(d.y,-d.x);push.add(side.multiplyScalar((2.2-r)/2.2*1.5)); // 往右讓（太近時兩個人都會讓，不會僵住）
+   const still=!o.path.length||o.wait>0||o.state==='asking';if(r<SEP+.35&&(still||(o.path.length&&o.path[0].clone().sub(q).dot(d)<0)))slow=Math.min(slow,.45);}}
+ return {push,slow};}
+function spread(w,dt){const p=pos2(w);for(const o of walkers){if(o===w)continue;const off=p.clone().sub(pos2(o)),r=off.length();
+ if(r<SEP){if(r<1e-4)off.set(Math.random()-.5,Math.random()-.5);const k=(SEP-r)*Math.min(1,dt*2.5);off.normalize();w.g.position.x+=off.x*k;w.g.position.z+=off.y*k;}}}
+function leave(w,ms){setTimeout(()=>{if(w.state!=='asking')return;askBusy.delete(w.ask.spot);w.ask=null;w.state='wander';w.wait=.5;wanderTo(w);},ms);}
 function arrive(w){
  if(w.state!=='toAsk'){w.wait=1+Math.random()*3;return;}
  w.state='asking';const k=w.ask.kind;
