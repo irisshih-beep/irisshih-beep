@@ -10,6 +10,15 @@ AZURE_REGION = "eastasia"
 AZURE_VOICE = "zh-TW-HsiaoChenNeural"
 # 聊天用的模型（Cloudflare Workers AI），換模型改這裡就好
 AI_MODEL = "@cf/google/gemma-4-26b-a4b-it"
+# 回答風格（改完要 npm run deploy）：留空或填錯就用括號裡的預設值
+# 穩定度：0＝每次都差不多，1 以上＝比較有變化（0.6）
+AI_TEMPERATURE = "0.6"
+# 用字範圍：越小越保守（0.9）
+AI_TOP_P = "0.9"
+# 一般回答長度上限，看圖會自動多 200（700）；越長每題越耗額度
+AI_MAX_TOKENS = "700"
+# 記住最近幾則對話（12）；越多越記得前面聊過什麼，但每題越耗額度
+AI_MEMORY_TURNS = "12"
 # 影子環境：候選模型在背景陪跑、訪客看不到，比較結果看 GET /shadow（說明在 README）
 # 留空＝關閉。每抽一題就多用一次模型，會吃每天的免費額度
 SHADOW_MODEL = "@cf/zai-org/glm-4.7-flash"

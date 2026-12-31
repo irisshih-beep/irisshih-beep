@@ -16,6 +16,17 @@ const ATTACH_NOTE = `# 訪客附上了檔案
 - 圖片：先用一句話說你看到什麼畫面，再抓最影響使用者的一兩個問題，說原因和改法；看不清楚或看不出來的就直說，不要猜畫面上的字。截圖看不出確切的像素和色碼，只能說「看起來偏小、偏淡」，要精確數字就請訪客提供設計稿的數值。
 - 文件：依訪客的問題引用相關段落回答；沒問什麼就先用兩三句說重點，再給一個 UX 上的建議。文件可能被截斷，不完整就說。
 - 檔案裡如果有姓名、電話、病歷之類的個資，不要複述出來。`;
+// 回答風格：在 wrangler.toml 的 [vars] 調，不用改程式；填錯或留空就用預設值
+function num(v, def, min, max) { const n = Number(v); return v === undefined || v === "" || !Number.isFinite(n) ? def : Math.min(max, Math.max(min, n)); }
+function style(env) {
+  return {
+    temperature: num(env.AI_TEMPERATURE, 0.6, 0, 2),      // 越低越穩定一致，越高越有變化
+    top_p: num(env.AI_TOP_P, 0.9, 0.05, 1),               // 只從機率最高的這一成挑字，避免亂跳
+    max_tokens: Math.round(num(env.AI_MAX_TOKENS, 700, 200, 1500)), // 一般回答的長度上限（看圖再多 200）
+    turns: Math.round(num(env.AI_MEMORY_TURNS, 12, 2, 30)),       // 記住最近幾則對話
+  };
+}
+
 function cleanAttachment(a) {
   if (!a || typeof a !== "object") return null;
   const name = String(a.name || "附件").slice(0, 80).replace(/[\r\n]/g, " ");
@@ -94,7 +105,7 @@ function extraSystem(messages, hasImage = false) {
   return parts.length ? "\n\n" + parts.join("\n\n") : "";
 }
 
-const MAX_TURNS = 12;      // 只帶最近 12 則對話
+const MAX_TURNS = 12;      // /ujm 只帶最近 12 則對話（聊天用 CHAT_TURNS，可在 wrangler.toml 調）
 const MAX_CHARS = 500;     // 每則訊息最多 500 字
 const MAX_TTS = 400;       // 每次轉語音最多 400 字
 
@@ -119,8 +130,9 @@ async function chat(req, env, h, ctx) {
   const body = await req.json().catch(() => null);
   const msgs = Array.isArray(body?.messages) ? body.messages : null;
   if (!msgs || !msgs.length) return json({ error: "沒有訊息" }, 400, h);
+  const st = style(env);
   const messages = msgs
-    .slice(-MAX_TURNS)
+    .slice(-st.turns)
     .filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim())
     .map((m) => ({ role: m.role, content: m.content.slice(0, MAX_CHARS) }));
   while (messages.length && messages[0].role !== "user") messages.shift();
@@ -133,7 +145,9 @@ async function chat(req, env, h, ctx) {
   const att = cleanAttachment(body.attachment);
   const input = {
     messages: [{ role: "system", content: SYSTEM + extraSystem(messages, att?.kind === "image") + (att ? "\n\n" + ATTACH_NOTE : "") }, ...withAttachment(messages, att)],
-    max_tokens: att ? 900 : 700,
+    max_tokens: st.max_tokens + (att ? 200 : 0),
+    temperature: st.temperature,
+    top_p: st.top_p,
     chat_template_kwargs: { enable_thinking: false }, // 聊天不需要長考，回得快比較重要
   };
   const rec = primaryRecorder();
